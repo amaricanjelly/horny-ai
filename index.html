@@ -128,6 +128,11 @@ form .opt input[type=radio]{width:18px;height:18px;margin:0;padding:0;accent-col
 .num{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px dashed var(--b);border-radius:12px;padding:10px 14px}
 .num span{display:flex;flex-direction:column}.num strong{font-size:22px;letter-spacing:.04em;color:var(--b)}
 .gb ol{margin:12px 0;padding-left:20px}.gb label{display:block;font-weight:600}.gb label input{margin-top:4px;font-weight:400}
+.logos{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.lcard{background:#fff;border:2px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:8px;justify-items:center;align-content:start;text-align:center;cursor:pointer}
+.lcard.on{border-color:var(--plum);background:var(--blush)}
+.lcard .round{width:110px;height:110px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);padding:4px;background:var(--blush);display:grid;place-items:center;font:italic 36px 'Playfair Display',serif;color:var(--plum)}
+.lcard input[type=file]{width:100%;font-size:12px;padding:6px}
 @media print{body>*{display:none!important}body>#print{display:block!important;padding:20px}}
 @media(max-width:760px){.adm{grid-template-columns:minmax(0,1fr)}.side{position:static;flex-direction:row;overflow-x:auto}.side h3{display:none}}
 @media(max-width:600px){.grid{grid-template-columns:1fr 1fr;gap:12px}nav .links{width:100%;justify-content:space-between;order:2}#cats{order:3}article .acts{flex-wrap:wrap}.banner{border-radius:14px}}
@@ -334,6 +339,29 @@ const adminReports=()=>{const a=list(reports).flatMap(([uid,m])=>list(m).map(([i
  const rv=list(reviews).flatMap(([pid,m])=>list(m).map(([uid,r])=>[pid+'/'+uid,pid,r])).sort((x,y)=>y[2].created-x[2].created);
  return `<h3>Customer reports</h3>`+(a.map(([k,r])=>`<div class="box"><div class="row"><b class="grow">${esc(r.subject)}</b><span class="tag">${esc(r.status)}</span></div><small>${esc(r.name)}, ${esc(r.email)} · ${when(r.created)}${r.orderId?' · Order '+esc(r.orderId):''}</small><p>${esc(r.message)}</p><textarea rows="2" style="width:100%" placeholder="Write a reply">${esc(r.reply)}</textarea><p><button data-a="resolve" data-id="${esc(k)}">Send reply and resolve</button></p></div>`).join('')||'<p>No reports.</p>')+`<h3>Product reviews</h3>`+(rv.map(([k,pid,r])=>`<div class="row box"><span class="grow"><b>${esc(P[pid]?.title||'Deleted product')}</b> ${stars(+r.rating)}<br>${esc(r.name)}: ${esc(r.text)}</span><button class="alt" data-a="delReview" data-id="${esc(k)}">Delete</button></div>`).join('')||'<p>No reviews.</p>')};
 
+/* ---------- logo panel ---------- */
+let logoSel='',logoFit=true,logoBusy=false;
+function logoPanel(){const a=list(C);
+ if(!a.length)return '<p>এখনো কোনো ক্যাটাগরি নেই।</p><button data-a="popular">+ জনপ্রিয় ক্যাটাগরি যোগ করুন</button>';
+ if(!C[logoSel])logoSel=(a.find(([,c])=>!c.image)||a[0])[0];
+ return `<div class="box">যে ক্যাটাগরিতে লোগো দিবেন সেটাতে ক্লিক করুন, তারপর ছবি কপি করে <b>Ctrl+V</b> চাপুন। ফোনে "Choose file" দিয়ে ছবি দিন। ছবি দিলেই সেভ হয়ে যাবে।<label class="ck" style="margin-top:8px"><input type="checkbox" id="logofit" ${logoFit?'checked':''}>পুরো লোগো দেখান, কোনো অংশ কাটবে না (ফটো দিয়ে গোল ভরতে চাইলে টিক তুলে দিন)</label></div>
+ <div class="logos">${a.map(([id,c])=>`<div class="lcard ${id===logoSel?'on':''}" data-a="pickLogo" data-id="${id}">${c.image?pic(c.image,'round',c.name):`<div class="round">${esc(String(c.name)[0])}</div>`}<b>${esc(c.name)}${c.visible?'':' (hidden)'}</b><input type="file" data-logo="${id}" accept="image/jpeg,image/png,image/webp" aria-label="${esc(c.name)} logo">${c.image?`<button type="button" class="alt" data-a="delLogo" data-id="${id}">Delete</button>`:''}</div>`).join('')}</div>`}
+const markLogo=id=>{logoSel=id;document.querySelectorAll('.lcard').forEach(x=>x.classList.toggle('on',x.dataset.id===id))};
+// puts the whole picture inside the circle, using its corner colour as the background
+async function fitCircle(file){const bmp=await createImageBitmap(file),S=500,c=document.createElement('canvas');c.width=c.height=S;
+ const g=c.getContext('2d'),k=S*.94/Math.hypot(bmp.width,bmp.height),w=bmp.width*k,h=bmp.height*k;
+ g.drawImage(bmp,0,0,1,1,0,0,1,1);const [r,gr,b,al]=g.getImageData(0,0,1,1).data;g.clearRect(0,0,S,S);
+ if(al>250){g.fillStyle=`rgb(${r},${gr},${b})`;g.fillRect(0,0,S,S)}
+ g.drawImage(bmp,(S-w)/2,(S-h)/2,w,h);return new Promise(done=>c.toBlob(done,'image/png'))}
+const saveLogo=(id,file)=>run(async()=>{if(!C[id])return;if(logoBusy)return toast('আগের ছবিটা সেভ হচ্ছে, একটু অপেক্ষা করুন');
+ if(!/^image\/(jpeg|png|webp)$/.test(file.type))return toast('JPG, PNG অথবা WebP ছবি দিন');
+ logoBusy=true;
+ try{toast('সেভ হচ্ছে…');const old=C[id].image,image=await saveImage(await shrink(logoFit?await fitCircle(file):file,500,150000));
+  await upd('categories/'+id,{image});C[id]={...C[id],image};await dropImages([old]);
+  const next=list(C).find(([,c])=>!c.image);logoSel=next?next[0]:id;
+  toast(C[id].name+' এর লোগো সেভ হয়েছে');await render()}
+ finally{logoBusy=false}});
+
 /* ---------- admin ---------- */
 const flags={visible:'Visible',featured:'Featured',trending:'Trending',isNew:'New arrival',best:'Best seller'};
 const checks=(o,v)=>list(o).map(([k,l])=>`<label class="ck"><input type="checkbox" name="${k}" ${v[k]?'checked':''}>${l}</label>`).join('');
@@ -344,7 +372,7 @@ const allOrders=()=>list(orders).sort((a,b)=>b[1].created-a[1].created);
 function admin(el,editId){
  if(!isAdminUser(user)){el.innerHTML='<div class="box" style="max-width:420px;margin:80px auto;text-align:center"><h2 style="margin-top:0">🔒 Admin</h2><form id="gate"><input name="pw" type="password" placeholder="Password" autocomplete="current-password" required><button>Open admin panel</button></form><p><a href="#">← Back to shop</a></p></div>';el.querySelector('input').focus();return}
  editing=editId||null;
- const names={overview:'📊 Overview',orders:'📦 Orders',customers:'👥 Customers',reports:'📝 Reports & reviews',products:'🏷 Products',categories:'🗂 Categories',payments:'💳 Payments',settings:'⚙ Settings'};
+ const names={overview:'📊 Overview',orders:'📦 Orders',customers:'👥 Customers',reports:'📝 Reports & reviews',products:'🏷 Products',categories:'🗂 Categories',logos:'🖼 লোগো প্যানেল',payments:'💳 Payments',settings:'⚙ Settings'};
  const all=allOrders(),people=list(users).sort((a,b)=>(b[1].lastLogin||0)-(a[1].lastLogin||0));
  const pending=all.filter(([,o])=>o.status==='Pending').length;
  const del=(a,id)=>`<button class="alt" data-a="${a}" data-id="${id}">Delete</button>`;
@@ -365,6 +393,7 @@ function admin(el,editId){
  if(tab==='customers')h+=find('Search by name, email or phone')+(people.map(([uid,u])=>{const mine=all.filter(([,o])=>o.uid===uid);return `<div class="box item"><div class="row"><div class="grow"><b>${esc(u.name||'No name')}</b><br>${esc(u.email)}${u.phone?'<br>'+esc(u.phone):''}<br><small>First login ${when(u.firstLogin)} · Last login ${when(u.lastLogin)} · Visits ${+u.logins||0}</small></div><span class="tag">${mine.length} order${mine.length===1?'':'s'}</span></div>${mine.length?`<details><summary>See orders</summary>${mine.map(([id,o])=>orderBox(id,o,true)).join('')}</details>`:''}</div>`}).join('')||'<p>Nobody has logged in yet.</p>');
  if(tab==='products'){const p=P[editId]||{visible:true};pics=[...(p.images||[])];h+=`<form id="prod" class="box" data-id="${editId||''}"><h3>${editId?'Edit':'Add'} product</h3>${field('title','Product name',p.title)}<select name="cat" aria-label="Category" required>${catOptions(p.cat)}</select><div class="row"><input id="newcat" class="grow" maxlength="40" placeholder="Not in the list? Type a new category" aria-label="New category name" style="width:auto"><button type="button" class="alt" data-a="newcat">+ Add category</button></div><textarea name="desc" rows="5" placeholder="Description" required>${esc(p.desc)}</textarea>${field('price','Selling price',p.price,'required type="number" min="1"')}${field('prev','Previous price',p.prev,'type="number" min="0"')}${field('stock','Stock (total of all options)',p.stock,'required type="number" min="0" step="1"')}${field('sizes','Sizes or options, separated by commas (optional)',p.sizes,'placeholder="S, M, L  or  50ml, 100ml"')}<label>Images (up to 6, the first is the main one). Choose files, or copy a picture and press Ctrl+V${imageInput('files','multiple id="files"')}</label><div class="thumbs" id="prev">${thumbs(pics)}</div><fieldset class="pm"><legend>Payment methods for this product</legend>${list(methods).map(([k,l])=>`<label class="ck"><input type="checkbox" name="${k}" ${p[k]!==false?'checked':''}>${l}${enabled().includes(k)?'':' <small>(turned off in Payments)</small>'}</label>`).join('')}</fieldset>${checks(flags,p)}<button>Save product</button></form>${find('Filter products')}${list(P).map(([id,x])=>`<div class="row box item">${pic(x.images?.[0])}<span class="grow">${esc(x.title)}<br>${tk(x.price)}, stock ${+x.stock}${x.visible?'':', hidden'}</span><button data-a="edit" data-id="${id}">Edit</button>${del('delP',id)}</div>`).join('')}`}
  if(tab==='categories'){const c=C[editId]||{visible:true};h+=`<p><button class="alt" data-a="popular">+ Add popular categories</button></p><form id="cat" class="box" data-id="${editId||''}"><h3>${editId?'Edit':'Add your own'} category</h3>${field('name','Category name',c.name)}<label>Picture (optional)${imageInput('file')}</label>${checks({visible:'Visible'},c)}<button>Save category</button></form>${list(C).map(([id,x])=>`<div class="row box"><span class="grow">${esc(x.name)}${x.visible?'':' (hidden)'}</span><button data-a="editC" data-id="${id}">Edit</button>${del('delC',id)}</div>`).join('')}`}
+ if(tab==='logos')h+=logoPanel();
  if(tab==='payments'){const v=Object.keys(pay).length?pay:{cod:true};h+=`<form id="pay" class="box">${checks(methods,v)}${field('bkashNo','bKash Cash Out number (agent)',v.bkashNo,'')}${field('nagadNo','Nagad Cash Out number (agent)',v.nagadNo,'')}<label>bKash logo (optional)${imageInput('bkashLogoFile')}</label><label>Nagad logo (optional)${imageInput('nagadLogoFile')}</label><textarea name="note" placeholder="Payment instructions">${esc(v.note)}</textarea><button>Save payment settings</button></form>`}
  if(tab==='settings')h+=`<form id="settings" class="box">${field('name','Store name',store.name,'')}<label>Logo${imageInput('logoFile')}</label><label>Banner (upload a new one)${imageInput('bannerFile')}</label>${field('banner','Or banner file name / link',store.banner?.startsWith('db:')?'':store.banner,`placeholder="${esc(BANNER)}"`)}${field('city','Your city (for delivery zones)',store.city,'placeholder="Dhaka"')}${field('fee','Delivery charge inside city (৳)',store.fee||0,'type="number" min="0" required')}${field('feeOutside','Delivery charge outside city (৳, empty = same everywhere)',store.feeOutside,'type="number" min="0"')}${[['announcement','Top announcement'],['phone','Phone'],['whatsapp','WhatsApp number'],['email','Email'],['address','Address'],['facebook','Facebook link'],['instagram','Instagram link']].map(([k,l])=>field(k,l,store[k],'')).join('')}${list(info).map(([k,l])=>`<label>${l}<textarea name="${k}" rows="3">${esc(store[k])}</textarea></label>`).join('')}<button>Save settings</button></form>`;
  el.innerHTML=`<div class="adm"><aside class="side"><h3>Admin panel</h3>${list(names).map(([t,l])=>`<button class="${t===tab?'on':''}" data-a="tab" data-id="${t}">${l}${t==='orders'&&pending?' ('+pending+')':''}</button>`).join('')}<a href="#">🛍 View shop</a><button data-a="logout">↩ Log out</button></aside><section><h2 style="margin-top:0">${names[tab]}</h2>${h}</section></div>`}
@@ -396,6 +425,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='back'){paying=false;payBox()}
  else if(a==='copy')run(async()=>{await navigator.clipboard.writeText(id);toast('Copied')});
  else if(a==='newcat')run(async()=>{const box=$('#newcat'),name=box.value.trim();if(!name)return toast('Type the category name first');const cid=await addCategory(name),sel=$('#prod [name=cat]');sel.innerHTML=catOptions(cid);box.value='';toast('Category selected: '+C[cid].name)});
+ else if(a==='pickLogo')markLogo(id);
  else if(a==='popular')run(async()=>{await addPopular();toast('Popular categories added');await render()});
  else if(a==='tab'){tab=id;run(render);scrollTo(0,0)}
  else if(a==='ofilter'){ofilter=id;run(render)}
@@ -405,6 +435,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='main'||a==='unpic'){const [x]=pics.splice(+id,1);if(a==='main')pics.unshift(x);$('#prev').innerHTML=thumbs(pics)}
  else if((a.startsWith('del')||a==='cancel')&&!b.dataset.ok){b.dataset.ok=1;b.textContent=a==='cancel'?'Tap again to cancel':'Tap again to delete'}
  else if(a==='cancel')run(async()=>{await set('orders/'+id+'/status','Cancelled');toast('Order cancelled');await render()});
+ else if(a==='delLogo')run(async()=>{const old=C[id]?.image;await upd('categories/'+id,{image:''});C[id]={...C[id],image:''};await dropImages([old]);logoSel=id;await render()});
  else if(a==='delP')run(async()=>{const refs=P[id]?.images||[];await set('products/'+id,null);await dropImages(refs);await render()});
  else if(a==='delC')run(async()=>{if(Object.values(P).some(p=>p.cat===id))return toast('Move or delete its products first');const ref=C[id]?.image;await set('categories/'+id,null);await dropImages([ref]);await render()});
  else if(a==='confirm'&&orders[id]?.payStatus==='Pending'&&!b.dataset.ok){b.dataset.ok=1;b.textContent='Payment not verified. Tap again to confirm'}
@@ -442,8 +473,10 @@ document.addEventListener('submit',e=>{e.preventDefault();if(!D)return toast('St
  }).finally(()=>btn.disabled=false)});
 
 const addPics=files=>run(async()=>{if(pics.length+files.length>6)return toast('Up to 6 images');for(const x of files)pics.push(await shrink(x,900,220000));$('#prev').innerHTML=thumbs(pics)});
-document.addEventListener('paste',e=>{if(!$('#prod'))return;const files=[...e.clipboardData?.items||[]].filter(i=>i.kind==='file'&&i.type.startsWith('image/')).map(i=>i.getAsFile()).filter(Boolean);if(!files.length)return;e.preventDefault();addPics(files)});
+document.addEventListener('paste',e=>{const panel=$('.logos');if(!$('#prod')&&!panel)return;const files=[...e.clipboardData?.items||[]].filter(i=>i.kind==='file'&&i.type.startsWith('image/')).map(i=>i.getAsFile()).filter(Boolean);if(!files.length)return;e.preventDefault();if(panel)saveLogo(logoSel,files[0]);else addPics(files)});
 document.addEventListener('change',e=>{
+ if(e.target.id==='logofit')logoFit=e.target.checked;
+ if(e.target.dataset.logo){const file=e.target.files[0],cid=e.target.dataset.logo;e.target.value='';if(file){markLogo(cid);saveLogo(cid,file)}}
  if(e.target.name==='method')payBox();
  if(e.target.name==='zone')totals();
  if(e.target.id==='sort'){sort=e.target.value;run(render)}
@@ -465,7 +498,7 @@ function refresh(kind){
  const h=location.hash;
  if(h.startsWith('#checkout')&&$('#order')){payBox();totals();return}
  if(h.startsWith('#admin')){chrome();if(!isAdmin)return;if(!$('#app .adm'))return run(render);
-  if(['overview','orders','customers','reports'].includes(tab)){if([...document.querySelectorAll('#app textarea')].some(t=>t.value!==t.defaultValue))return;const q=$('#find'),text=q?.value,focus=document.activeElement===q;admin($('#app'));if(text){$('#find').value=text;filter()}if(focus)$('#find')?.focus()}
+  if(['overview','orders','customers','reports','logos'].includes(tab)){if([...document.querySelectorAll('#app textarea')].some(t=>t.value!==t.defaultValue))return;const q=$('#find'),text=q?.value,focus=document.activeElement===q;admin($('#app'));if(text){$('#find').value=text;filter()}if(focus)$('#find')?.focus()}
   else if(kind!=='live'&&['products','categories'].includes(tab)){const busy=editing||pics.length||['title','desc','price','name'].some(n=>$(`#app form [name=${n}]`)?.value);
    const sel=$('#prod [name=cat]');if(!$('#app .adm')||!busy)admin($('#app'));else if(sel)sel.innerHTML=catOptions(sel.value)}return}
  if([...document.querySelectorAll('#app textarea')].some(t=>t.value&&t.value!==t.defaultValue))return chrome();
