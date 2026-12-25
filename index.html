@@ -100,6 +100,8 @@ button.confirm{display:flex;justify-content:center;align-items:center;gap:14px;b
 .wallet{display:grid;grid-template-columns:minmax(0,2.6fr) minmax(0,1fr);gap:12px}.wallet .card{display:flex;align-items:center;gap:14px;color:#6b7c93}
 .dot{width:56px;height:56px;border:1px solid #e4e9ef;border-radius:50%;display:grid;place-items:center;overflow:hidden;padding:6px;flex:none}.dot .word{font-size:13px}
 .wallet .amt{justify-content:center;white-space:nowrap;padding:14px 6px;font-size:19px;font-weight:600}
+.sum div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}.sum div:last-child{border-top:1px solid #e4e9ef;margin-top:4px;padding-top:6px}
+#trxerr{background:#fff;color:#b00020;border-radius:8px;padding:8px 12px;margin:0 0 10px;text-align:center;font-weight:600}#trxerr[hidden]{display:none}
 .panel{background:var(--b);color:#fff;border-radius:10px;padding:20px 16px;font-family:'Hind Siliguri',sans-serif}
 .panel label{display:block;text-align:center;font-weight:600;font-size:18px;margin-bottom:10px}
 form .panel input{padding:16px;border:2px solid #f7a8c6;border-radius:10px}
@@ -232,10 +234,9 @@ function orderBox(id,o,forAdmin){
  ${forAdmin||o.status==='Cancelled'?'':`<div class="steps">${STATUS.map(s=>`<span class="${s===o.status?'on':''}">${s}</span>`).join('')}</div>`}
  ${!forAdmin&&o.status==='Pending'?`<p><button class="alt" data-a="cancel" data-id="${esc(id)}">Cancel order</button></p>`:''}</div>`}
 
-const trxRule={bkash:{len:'{10}',max:10,text:'10'},nagad:{len:'{8,10}',max:10,text:'8 to 10'}};
-const trxPattern=m=>`(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]${trxRule[m].len}`;
+const trxRule={bkash:'{10}',nagad:'{8,10}'};
+const trxPattern=m=>`(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]${trxRule[m]}`;
 const trxOk=(m,v)=>!trxRule[m]||new RegExp('^'+trxPattern(m)+'$').test(v||'');
-const trxHelp=m=>`Enter the ${trxRule[m].text} character Transaction ID (capital letters and numbers)`;
 let paying=false;
 const svg=(vb,body,cls)=>`<svg class="${cls}" viewBox="${vb}" aria-hidden="true">${body}</svg>`;
 const ICON={card:svg('0 0 36 26','<rect width="36" height="26" rx="4" fill="currentColor"/><path d="M3 8h30M5 14h9M24 19h6" stroke="#fff" stroke-width="3"/>','ic'),
@@ -254,7 +255,8 @@ function payBox(){const m=$('#method');if(!m)return;const on=Object.keys(brand).
  $('#paybox').innerHTML=`<div class="gate" style="--b:${b.color}"><button type="button" class="back" data-a="back">← পেছনে</button>
  <div class="card head">${mark(cur)}</div>
  <div class="wallet"><div class="card"><span class="dot">${mark(cur)}</span><b>Wallet</b></div><div class="card amt">৳ ${n}</div></div>
- <div class="panel"><label for="trx">ট্রানজেকশন আইডি দিন</label><input id="trx" name="trx" placeholder="ট্রানজেকশন আইডি দিন" value="${esc(keep)}" pattern="${trxPattern(cur)}" maxlength="10" title="${trxHelp(cur)}" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+ <div class="card sum">${lines().map(l=>`<div><span>${esc(l.p.title)}${l.size?' ['+esc(l.size)+']':''} (${tk(l.p.price)} × ${l.qty})</span><b>${tk(l.p.price*l.qty)}</b></div>`).join('')}<div><span>ডেলিভারি চার্জ</span><b>${tk(n-subtotal())}</b></div><div><b>মোট</b><b>${tk(n)}</b></div></div>
+ <div class="panel"><label for="trx">ট্রানজেকশন আইডি দিন</label><p id="trxerr" role="alert" hidden>আপনার ট্রানজেকশন আইডিটি সঠিক নয়। আবার চেক করে দিন।</p><input id="trx" name="trx" placeholder="ট্রানজেকশন আইডি দিন" value="${esc(keep)}" autocomplete="off" autocapitalize="characters" spellcheck="false">
  <ul><li>${b.dial} ডায়াল করে আপনার ${app} মোবাইল মেনুতে যান অথবা ${app} অ্যাপ খুলুন।</li><li>Cash Out -এ ক্লিক করুন।</li><li>এই এজেন্ট নম্বরে ক্যাশ আউট করুন। <em>${num}</em> <button type="button" class="copy" data-a="copy" data-id="${num}">⧉ কপি</button></li><li>টাকার পরিমাণঃ <em>${n}</em></li><li>নিশ্চিত করতে ${app} অ্যাপ বা মেনুতে আপনার PIN দিন। এই ওয়েবসাইটে PIN লিখবেন না।</li><li>ক্যাশ আউট করে ট্রানজ্যাকশন আইডি কপি করুন।</li><li>ট্রানজ্যাকশন আইডি লিখে ভেরিফাই চাপুন।</li>${pay.note?`<li>${esc(pay.note)}</li>`:''}</ul></div>
  <button class="verify">ভেরিফাই</button></div>`;
  if(focus)$('#trx').focus()}
@@ -386,7 +388,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='login')need(render);
  else if(a==='logout')run(async()=>{const wasAdmin=user?.email===ADMIN_EMAIL;await A.signOut(auth);if(wasAdmin)await A.setPersistence(auth,A.browserLocalPersistence);location.hash=''});
  else if(a==='add'||a==='buy'){const size=$('#size')?.value||'';if(sizesOf(P[id]).length&&!size)return toast('Please select a size or option');
-  need(async()=>{const key=size?id+'|'+size:id;await put(key,(cart[key]||0)+Math.max(qty,1));if(a==='buy')location.hash='checkout';else toast('Added to cart')})}
+  need(async()=>{const key=size?id+'|'+size:id;await put(key,(a==='buy'?0:cart[key]||0)+Math.max(qty,1));if(a==='buy')location.hash='checkout';else toast('Added to cart')})}
  else if(a==='wish')need(()=>set(`wishlists/${user.uid}/${id}`,wish[id]?null:true));
  else if(a==='qty')need(()=>put(id,cart[id]+Number(n)));
  else if(a==='rm')need(()=>set(`cart/${user.uid}/${id}`,null));
@@ -417,7 +419,7 @@ document.addEventListener('submit',e=>{e.preventDefault();if(!D)return toast('St
  run(async()=>{
   if(f.id==='gate'){await A.setPersistence(auth,A.browserSessionPersistence);await A.signInWithEmailAndPassword(auth,ADMIN_EMAIL,v.pw);await ready;await render()}
   if(f.id==='order'&&v.method!=='cod'&&!paying&&checkoutMethods().includes(v.method)){paying=true;payBox();$('#paybox').scrollIntoView();return}
-  if(f.id==='order'){const a=lines();if(!checkoutMethods().includes(v.method))return toast('Choose a payment method');if(!a.length)return toast('Your cart is empty');if(!trxOk(v.method,v.trx))return toast(trxHelp(v.method));
+  if(f.id==='order'){const a=lines();if(!checkoutMethods().includes(v.method))return toast('Choose a payment method');if(!a.length)return toast('Your cart is empty');if(!trxOk(v.method,v.trx)){$('#trxerr').hidden=false;$('#trx').focus();$('#trxerr').scrollIntoView({block:'center'});return}
    const items=Object.fromEntries(a.map(l=>[l.key,{pid:l.pid,title:l.p.title,price:l.p.price,qty:l.qty,size:l.size}]));
    const {zone,...d}=v;
    await set('orders/'+orderId,{...d,trx:v.trx||'',uid:user.uid,email:user.email,items,delivery:fee(zone),status:'Pending',payStatus:v.method==='cod'?'COD':'Pending',created:D.serverTimestamp()});
@@ -448,7 +450,7 @@ document.addEventListener('change',e=>{
  if(e.target.id==='files'){const files=[...e.target.files];e.target.value='';addPics(files)}
  const id=e.target.dataset.status;if(id)run(async()=>{try{await setStatus(id,e.target.value);toast('Status updated')}finally{await render()}})});
 const filter=()=>{const q=($('#find')?.value||'').toLowerCase();document.querySelectorAll('.item').forEach(x=>x.hidden=!x.textContent.toLowerCase().includes(q))};
-document.addEventListener('input',e=>{if(e.target.id==='find')filter();if(e.target.name==='trx')e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'')});
+document.addEventListener('input',e=>{if(e.target.id==='find')filter();if(e.target.name==='trx'&&$('#trxerr'))$('#trxerr').hidden=true;if(e.target.name==='trx')e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'')});
 document.addEventListener('keydown',e=>{if(e.target.id==='newcat'&&e.key==='Enter'){e.preventDefault();$('[data-a=newcat]').click()}});
 $('#q').addEventListener('input',()=>run(render));
 document.addEventListener('error',e=>{if(e.target.matches?.('img.banner:not(.ph)'))e.target.hidden=true},true);
