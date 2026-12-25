@@ -82,6 +82,38 @@ body.admin main{max-width:1320px}
 @media(max-width:600px){.track article{width:165px;margin-right:12px}}
 @media(prefers-reduced-motion:reduce){.slide{overflow-x:auto}.track{animation:none}.copy{display:none}}
 .pm{border:0;padding:0;margin:0;min-width:0}.pm legend{padding:0;margin-bottom:6px;font-weight:600}
+.step1{display:grid;gap:12px}.paying .step1{display:none}
+.sel{border:1px solid #e6e6ee;border-radius:18px;padding:14px;background:#fff;display:grid;gap:12px;min-width:0}
+.selhead{display:flex;align-items:center;gap:12px;color:#1d2b0c;font-size:18px}.selhead .ic{width:32px;height:24px;padding-right:12px;box-sizing:content-box;border-right:2px solid #999}
+#method{display:grid;gap:12px}
+.opt{display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,1.2fr);gap:10px;align-items:center;border:2px solid #e6e6ee;border-radius:14px;padding:12px;min-height:88px;cursor:pointer}
+.opt:has(:checked){border-color:#33660f;background:#f1f7ea}
+form .opt input[type=radio]{appearance:none;width:20px;height:20px;margin:0;padding:0;border:2px solid #858599;border-radius:50%;cursor:pointer}
+form .opt input[type=radio]:checked{border-color:#33660f;background:radial-gradient(circle,#33660f 0 45%,#fff 50%)}
+.art{display:flex;justify-content:center;align-items:center;min-width:0}.word{font-size:22px;line-height:1.2}.plogo{max-height:52px;max-width:100%;object-fit:contain}.boxart{width:100%;max-width:100px}
+.txt{display:flex;flex-direction:column;border-left:2px solid #bbb;padding-left:10px;line-height:1.3;color:#0b0b1e}.txt b{font-size:16px}.txt small{color:#66667a;font-size:12px}
+button.confirm{display:flex;justify-content:center;align-items:center;gap:14px;background:#33500f;border-color:#33500f;border-radius:14px;padding:14px;font-size:18px;font-weight:600}
+.confirm .ic{width:26px;height:26px}.confirm i{width:2px;height:26px;background:#fff}
+.gate{display:grid;gap:14px;min-width:0}.back{justify-self:start;background:none;border:0;color:var(--muted);padding:0}
+.card{background:#fff;border:1px solid #e4e9ef;border-radius:14px;padding:14px}
+.head{display:flex;justify-content:center;align-items:center;min-height:86px}
+.wallet{display:grid;grid-template-columns:minmax(0,2.6fr) minmax(0,1fr);gap:12px}.wallet .card{display:flex;align-items:center;gap:14px;color:#6b7c93}
+.dot{width:56px;height:56px;border:1px solid #e4e9ef;border-radius:50%;display:grid;place-items:center;overflow:hidden;padding:6px;flex:none}.dot .word{font-size:13px}
+.wallet .amt{justify-content:center;white-space:nowrap;padding:14px 6px;font-size:19px;font-weight:600}
+.panel{background:var(--b);color:#fff;border-radius:10px;padding:20px 16px;font-family:'Hind Siliguri',sans-serif}
+.panel label{display:block;text-align:center;font-weight:600;font-size:18px;margin-bottom:10px}
+form .panel input{padding:16px;border:2px solid #f7a8c6;border-radius:10px}
+.panel ul{margin:14px 0 0;padding-left:18px}.panel li{padding:10px 0;border-bottom:1px solid rgba(0,0,0,.1)}.panel li:last-child{border:0}
+.panel em{font-style:normal;font-weight:700;color:#ffe45c;margin:0 4px}
+button.copy{background:#a61b59;color:#fff;border:0;border-radius:6px;padding:3px 12px}
+button.verify{background:#b00020;border-color:#b00020;border-radius:12px;padding:14px;font-size:18px;font-family:'Hind Siliguri',sans-serif}
+.slide{overflow:hidden;padding:6px 0}.track{display:flex;width:max-content;animation:slide linear infinite}.copy{display:contents}
+.track article{width:220px;flex:none;margin-right:22px}
+.slide:hover .track,.slide:active .track,.slide:focus-within .track{animation-play-state:paused}
+@keyframes slide{to{transform:translateX(-50%)}}
+@media(max-width:600px){.track article{width:165px;margin-right:12px}}
+@media(prefers-reduced-motion:reduce){.slide{overflow-x:auto}.track{animation:none}.copy{display:none}}
+.pm{border:0;padding:0;margin:0;min-width:0}.pm legend{padding:0;margin-bottom:6px;font-weight:600}
 #method{display:grid;gap:8px}
 .opt{display:flex;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;background:#fff}
 .opt:has(:checked){border-color:var(--b);box-shadow:0 0 0 1px var(--b)}
@@ -204,13 +236,28 @@ const trxRule={bkash:{len:'{10}',max:10,text:'10'},nagad:{len:'{8,10}',max:10,te
 const trxPattern=m=>`(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]${trxRule[m].len}`;
 const trxOk=(m,v)=>!trxRule[m]||new RegExp('^'+trxPattern(m)+'$').test(v||'');
 const trxHelp=m=>`Enter the ${trxRule[m].text} character Transaction ID (capital letters and numbers)`;
-const brand={cod:{color:'#6d1f48',mark:'৳',sub:'Pay when it arrives'},bkash:{color:'#e2136e',mark:'b',sub:'Mobile banking',dial:'*247#'},nagad:{color:'#d8232a',mark:'ন',sub:'Mobile banking',dial:'*167#'}};
-function payBox(){const m=$('#method');if(!m)return;const on=checkoutMethods(),picked=$('[name=method]:checked')?.value,cur=on.includes(picked)?picked:on[0];
- const keep=$('#paybox [name=trx]')?.value||'',kept=picked===cur?keep:'';
- m.innerHTML=on.map(k=>`<label class="opt" style="--b:${brand[k].color}"><input type="radio" name="method" value="${k}" ${k===cur?'checked':''}><i>${brand[k].mark}</i><span><b>${methods[k]}</b><small>${brand[k].sub}</small></span></label>`).join('');
- if(!cur){$('#paybox').innerHTML='These items have no payment method in common. Please order them separately.';return}
- const due=tk(subtotal()+fee($('[name=zone]')?.value)),b=brand[cur],num=esc(pay[cur+'No']);
- $('#paybox').innerHTML=`<div class="gate" style="--b:${b.color}"><div class="gh"><b>${methods[cur]}</b><span>Amount <strong>${due}</strong></span></div><div class="gb">${cur==='cod'?'<p>Pay in cash when your order arrives.</p>':`<div class="num"><span><small>${methods[cur]} number</small><strong>${num}</strong></span><button type="button" class="alt" data-a="copy" data-id="${num}">Copy</button></div><ol><li>Open the ${methods[cur]} app or dial ${b.dial}</li><li>Choose <b>Cash Out</b></li><li>Cash Out <b>${due}</b> to the number above</li><li>Enter the Transaction ID below</li></ol>${pay.note?`<pre>${esc(pay.note)}</pre>`:''}<label>Transaction ID<input name="trx" placeholder="Transaction ID (TrxID)" value="${esc(kept)}" pattern="${cur==='cod'?'':trxPattern(cur)}" maxlength="10" title="${cur==='cod'?'':trxHelp(cur)}" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label><small>${cur==='cod'?'':trxHelp(cur)}</small>`}</div></div>`}
+let paying=false;
+const svg=(vb,body,cls)=>`<svg class="${cls}" viewBox="${vb}" aria-hidden="true">${body}</svg>`;
+const ICON={card:svg('0 0 36 26','<rect width="36" height="26" rx="4" fill="currentColor"/><path d="M3 8h30M5 14h9M24 19h6" stroke="#fff" stroke-width="3"/>','ic'),
+ cart:svg('0 0 24 24','<path d="M2 3h3l3 12h10l3-9H6M9 20h.01M17 20h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>','ic'),
+ box:svg('0 0 100 60','<path d="M4 24h24M2 33h26M14 42h14" stroke="#33530f" stroke-width="4" stroke-linecap="round"/><path d="M34 17l24-12 24 12v28L58 57 34 45z" fill="#33530f"/><path d="M34 17l24 11 24-11M58 28v29M46 11l24 12" stroke="#fff" stroke-width="2" fill="none"/><circle cx="80" cy="44" r="12" fill="#3f7d0c" stroke="#fff" stroke-width="2"/><path d="M74 44l4 4 8-8" stroke="#fff" stroke-width="3" fill="none"/>','boxart')};
+const brand={bkash:{title:'Bkash',word:'bKash',color:'#d12771',dial:'*247#',sub:'Pay securely with your Bkash account'},nagad:{title:'Nagad',word:'নগদ',color:'#d8232a',dial:'*167#',sub:'Pay securely with your Nagad account'},cod:{title:'Cash on Delivery',sub:'Pay when you receive your order'}};
+const mark=k=>k==='cod'?ICON.box:pay[k+'Logo']?pic(pay[k+'Logo'],'plogo',brand[k].word):`<strong class="word" style="color:${brand[k].color}">${brand[k].word}</strong>`;
+function payBox(){const m=$('#method');if(!m)return;const on=Object.keys(brand).filter(k=>checkoutMethods().includes(k)),picked=$('[name=method]:checked')?.value,cur=on.includes(picked)?picked:on[0];
+ const keep=$('#paybox [name=trx]')?.value||'',focus=document.activeElement?.name==='trx';
+ m.innerHTML=on.map(k=>`<label class="opt"><input type="radio" name="method" value="${k}" ${k===cur?'checked':''}><span class="art">${mark(k)}</span><span class="txt"><b>${brand[k].title}</b><small>${brand[k].sub}</small></span></label>`).join('')||'<p>These items have no payment method in common. Please order them separately.</p>';
+ $('.confirm').disabled=!cur;
+ if(cur!==picked||!cur||cur==='cod')paying=false;
+ $('#order').classList.toggle('paying',paying);
+ if(!paying){$('#paybox').innerHTML='';return}
+ const n=subtotal()+fee($('[name=zone]')?.value),b=brand[cur],num=esc(pay[cur+'No']),app=b.word;
+ $('#paybox').innerHTML=`<div class="gate" style="--b:${b.color}"><button type="button" class="back" data-a="back">← পেছনে</button>
+ <div class="card head">${mark(cur)}</div>
+ <div class="wallet"><div class="card"><span class="dot">${mark(cur)}</span><b>Wallet</b></div><div class="card amt">৳ ${n}</div></div>
+ <div class="panel"><label for="trx">ট্রানজেকশন আইডি দিন</label><input id="trx" name="trx" placeholder="ট্রানজেকশন আইডি দিন" value="${esc(keep)}" pattern="${trxPattern(cur)}" maxlength="10" title="${trxHelp(cur)}" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+ <ul><li>${b.dial} ডায়াল করে আপনার ${app} মোবাইল মেনুতে যান অথবা ${app} অ্যাপ খুলুন।</li><li>Cash Out -এ ক্লিক করুন।</li><li>এই এজেন্ট নম্বরে ক্যাশ আউট করুন। <em>${num}</em> <button type="button" class="copy" data-a="copy" data-id="${num}">⧉ কপি</button></li><li>টাকার পরিমাণঃ <em>${n}</em></li><li>নিশ্চিত করতে ${app} অ্যাপ বা মেনুতে আপনার PIN দিন। এই ওয়েবসাইটে PIN লিখবেন না।</li><li>ক্যাশ আউট করে ট্রানজ্যাকশন আইডি কপি করুন।</li><li>ট্রানজ্যাকশন আইডি লিখে ভেরিফাই চাপুন।</li>${pay.note?`<li>${esc(pay.note)}</li>`:''}</ul></div>
+ <button class="verify">ভেরিফাই</button></div>`;
+ if(focus)$('#trx').focus()}
 function totals(){const el=$('#totals');if(!el)return;const t=subtotal(),d=fee($('[name=zone]')?.value);el.innerHTML=`Subtotal ${tk(t)}<br>Delivery ${tk(d)}<h3>Total ${tk(t+d)}</h3>`;payBox()}
 const field=(n,l,v='',x='required')=>`<label>${l}<br><input name="${n}" value="${esc(v)}" ${x}></label>`;
 
@@ -241,9 +288,9 @@ async function render(){
  else if(page==='wish')el.innerHTML='<h2>Wishlist</h2>'+grid(live().filter(([id])=>wish[id]),'Tap ♡ on a product to save it.');
  else if(page==='cart'){const a=lines();el.innerHTML='<h2>Your cart</h2>'+(a.map(l=>`<div class="row box">${pic(l.p.images?.[0])}<div class="grow">${esc(l.p.title)}${l.size?' ['+esc(l.size)+']':''}<br>${tk(l.p.price)} × ${l.qty} = <b>${tk(l.p.price*l.qty)}</b>${inCart(l.pid)>l.p.stock?'<br><span class="warn">Only '+(+l.p.stock)+' left</span>':''}</div>${[[-1,'−'],[1,'+']].map(([n,s])=>`<button class="alt" data-a="qty" data-id="${esc(l.key)}" data-n="${n}">${s}</button>`).join('')}<button class="alt" data-a="rm" data-id="${esc(l.key)}">Remove</button></div>`).join('')||'<p>Your cart is empty.</p>')+(a.length?`<h3>Subtotal ${tk(subtotal())}</h3><a class="btn" href="#checkout">Checkout</a>`:'')}
  else if(page==='checkout'){const a=lines(),bad=a.find(l=>!l.p.visible||inCart(l.pid)>l.p.stock);if(!a.length||bad){el.innerHTML=`<p>${bad?'An item in your cart is unavailable in that quantity.':'Your cart is empty.'} <a href="#cart">Back to cart</a></p>`;return}
-  const s=(await get('users/'+user.uid))||{};orderId=newKey('orders');
+  const s=(await get('users/'+user.uid))||{};orderId=newKey('orders');paying=false;
   const zone=store.feeOutside?`<label>Delivery zone<br><select name="zone"><option value="inside">Inside ${esc(store.city||'city')} (${tk(store.fee)})</option><option value="outside">Outside ${esc(store.city||'city')} (${tk(store.feeOutside)})</option></select></label>`:'';
-  el.innerHTML=`<h2>Checkout</h2><div class="two"><form id="order" class="box">${field('name','Full name',s.name||user.displayName)}${field('phone','Phone number',s.phone,'required type="tel" pattern="01[0-9]{9}" placeholder="01XXXXXXXXX"')}${field('district','District',s.district)}${field('area','Area',s.area)}${field('address','Full delivery address',s.address)}${zone}${field('note','Additional instructions','','')}<fieldset class="pm"><legend>Payment method</legend><div id="method"></div></fieldset><div id="paybox"></div><button>Place order</button></form><div>${a.map(l=>`<div class="row box">${pic(l.p.images?.[0])}<span class="grow">${esc(l.p.title)}${l.size?' ['+esc(l.size)+']':''} × ${l.qty} at ${tk(l.p.price)}</span></div>`).join('')}<div class="box" id="totals"></div></div></div>`;payBox();totals()}
+  el.innerHTML=`<h2>Checkout</h2><div class="two"><form id="order" class="box"><div class="step1">${field('name','Full name',s.name||user.displayName)}${field('phone','Phone number',s.phone,'required type="tel" pattern="01[0-9]{9}" placeholder="01XXXXXXXXX"')}${field('district','District',s.district)}${field('area','Area',s.area)}${field('address','Full delivery address',s.address)}${zone}${field('note','Additional instructions','','')}<div class="sel"><div class="selhead">${ICON.card}<b>Select Payment Method</b></div><div id="method"></div><button class="confirm">${ICON.cart}<i></i><span>Confirm Order</span><span>→</span></button></div></div><div id="paybox"></div></form><div>${a.map(l=>`<div class="row box">${pic(l.p.images?.[0])}<span class="grow">${esc(l.p.title)}${l.size?' ['+esc(l.size)+']':''} × ${l.qty} at ${tk(l.p.price)}</span></div>`).join('')}<div class="box" id="totals"></div></div></div>`;payBox();totals()}
  else if(page==='account')el.innerHTML=account(arg);
  else if(page==='orders')el.innerHTML='<h2>My orders</h2>'+(arg?'<p class="box">🎉 Order placed. We will confirm it soon.</p>':'')+(myOrders().map(([i,v])=>orderBox(i,v)).join('')||'<p>No orders yet.</p>');
  else if(page==='info')el.innerHTML=`<h2>${info[arg]||''}</h2><pre class="box">${esc(store[arg]||'This information will be added soon.')}</pre>`+(arg==='contact'?['phone','whatsapp','email','address','facebook','instagram'].filter(k=>store[k]).map(k=>`<p>${k}: ${/^https:\/\//.test(store[k])?`<a href="${esc(store[k])}">${esc(store[k])}</a>`:esc(store[k])}</p>`).join(''):'');
@@ -316,7 +363,7 @@ function admin(el,editId){
  if(tab==='customers')h+=find('Search by name, email or phone')+(people.map(([uid,u])=>{const mine=all.filter(([,o])=>o.uid===uid);return `<div class="box item"><div class="row"><div class="grow"><b>${esc(u.name||'No name')}</b><br>${esc(u.email)}${u.phone?'<br>'+esc(u.phone):''}<br><small>First login ${when(u.firstLogin)} · Last login ${when(u.lastLogin)} · Visits ${+u.logins||0}</small></div><span class="tag">${mine.length} order${mine.length===1?'':'s'}</span></div>${mine.length?`<details><summary>See orders</summary>${mine.map(([id,o])=>orderBox(id,o,true)).join('')}</details>`:''}</div>`}).join('')||'<p>Nobody has logged in yet.</p>');
  if(tab==='products'){const p=P[editId]||{visible:true};pics=[...(p.images||[])];h+=`<form id="prod" class="box" data-id="${editId||''}"><h3>${editId?'Edit':'Add'} product</h3>${field('title','Product name',p.title)}<select name="cat" aria-label="Category" required>${catOptions(p.cat)}</select><div class="row"><input id="newcat" class="grow" maxlength="40" placeholder="Not in the list? Type a new category" aria-label="New category name" style="width:auto"><button type="button" class="alt" data-a="newcat">+ Add category</button></div><textarea name="desc" rows="5" placeholder="Description" required>${esc(p.desc)}</textarea>${field('price','Selling price',p.price,'required type="number" min="1"')}${field('prev','Previous price',p.prev,'type="number" min="0"')}${field('stock','Stock (total of all options)',p.stock,'required type="number" min="0" step="1"')}${field('sizes','Sizes or options, separated by commas (optional)',p.sizes,'placeholder="S, M, L  or  50ml, 100ml"')}<label>Images (up to 6, the first is the main one). Choose files, or copy a picture and press Ctrl+V${imageInput('files','multiple id="files"')}</label><div class="thumbs" id="prev">${thumbs(pics)}</div><fieldset class="pm"><legend>Payment methods for this product</legend>${list(methods).map(([k,l])=>`<label class="ck"><input type="checkbox" name="${k}" ${p[k]!==false?'checked':''}>${l}${enabled().includes(k)?'':' <small>(turned off in Payments)</small>'}</label>`).join('')}</fieldset>${checks(flags,p)}<button>Save product</button></form>${find('Filter products')}${list(P).map(([id,x])=>`<div class="row box item">${pic(x.images?.[0])}<span class="grow">${esc(x.title)}<br>${tk(x.price)}, stock ${+x.stock}${x.visible?'':', hidden'}</span><button data-a="edit" data-id="${id}">Edit</button>${del('delP',id)}</div>`).join('')}`}
  if(tab==='categories'){const c=C[editId]||{visible:true};h+=`<p><button class="alt" data-a="popular">+ Add popular categories</button></p><form id="cat" class="box" data-id="${editId||''}"><h3>${editId?'Edit':'Add your own'} category</h3>${field('name','Category name',c.name)}<label>Picture (optional)${imageInput('file')}</label>${checks({visible:'Visible'},c)}<button>Save category</button></form>${list(C).map(([id,x])=>`<div class="row box"><span class="grow">${esc(x.name)}${x.visible?'':' (hidden)'}</span><button data-a="editC" data-id="${id}">Edit</button>${del('delC',id)}</div>`).join('')}`}
- if(tab==='payments'){const v=Object.keys(pay).length?pay:{cod:true};h+=`<form id="pay" class="box">${checks(methods,v)}${field('bkashNo','bKash Cash Out number (agent)',v.bkashNo,'')}${field('nagadNo','Nagad Cash Out number (agent)',v.nagadNo,'')}<textarea name="note" placeholder="Payment instructions">${esc(v.note)}</textarea><button>Save payment settings</button></form>`}
+ if(tab==='payments'){const v=Object.keys(pay).length?pay:{cod:true};h+=`<form id="pay" class="box">${checks(methods,v)}${field('bkashNo','bKash Cash Out number (agent)',v.bkashNo,'')}${field('nagadNo','Nagad Cash Out number (agent)',v.nagadNo,'')}<label>bKash logo (optional)${imageInput('bkashLogoFile')}</label><label>Nagad logo (optional)${imageInput('nagadLogoFile')}</label><textarea name="note" placeholder="Payment instructions">${esc(v.note)}</textarea><button>Save payment settings</button></form>`}
  if(tab==='settings')h+=`<form id="settings" class="box">${field('name','Store name',store.name,'')}<label>Logo${imageInput('logoFile')}</label><label>Banner (upload a new one)${imageInput('bannerFile')}</label>${field('banner','Or banner file name / link',store.banner?.startsWith('db:')?'':store.banner,`placeholder="${esc(BANNER)}"`)}${field('city','Your city (for delivery zones)',store.city,'placeholder="Dhaka"')}${field('fee','Delivery charge inside city (৳)',store.fee||0,'type="number" min="0" required')}${field('feeOutside','Delivery charge outside city (৳, empty = same everywhere)',store.feeOutside,'type="number" min="0"')}${[['announcement','Top announcement'],['phone','Phone'],['whatsapp','WhatsApp number'],['email','Email'],['address','Address'],['facebook','Facebook link'],['instagram','Instagram link']].map(([k,l])=>field(k,l,store[k],'')).join('')}${list(info).map(([k,l])=>`<label>${l}<textarea name="${k}" rows="3">${esc(store[k])}</textarea></label>`).join('')}<button>Save settings</button></form>`;
  el.innerHTML=`<div class="adm"><aside class="side"><h3>Admin panel</h3>${list(names).map(([t,l])=>`<button class="${t===tab?'on':''}" data-a="tab" data-id="${t}">${l}${t==='orders'&&pending?' ('+pending+')':''}</button>`).join('')}<a href="#">🛍 View shop</a><button data-a="logout">↩ Log out</button></aside><section><h2 style="margin-top:0">${names[tab]}</h2>${h}</section></div>`}
 
@@ -344,6 +391,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='qty')need(()=>put(id,cart[id]+Number(n)));
  else if(a==='rm')need(()=>set(`cart/${user.uid}/${id}`,null));
  else if(a==='img')$('#main').src=b.src;
+ else if(a==='back'){paying=false;payBox()}
  else if(a==='copy')run(async()=>{await navigator.clipboard.writeText(id);toast('Copied')});
  else if(a==='newcat')run(async()=>{const box=$('#newcat'),name=box.value.trim();if(!name)return toast('Type the category name first');const cid=await addCategory(name),sel=$('#prod [name=cat]');sel.innerHTML=catOptions(cid);box.value='';toast('Category selected: '+C[cid].name)});
  else if(a==='popular')run(async()=>{await addPopular();toast('Popular categories added');await render()});
@@ -364,10 +412,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='verify')run(()=>upd('orders/'+id,{payStatus:'Verified'}));
 });
 
-document.addEventListener('submit',e=>{e.preventDefault();if(!D)return toast('Still loading, one moment');const f=e.target,btn=f.querySelector('button:not([type=button])'),v=Object.fromEntries(new FormData(f)),bool=o=>Object.keys(o).forEach(k=>v[k]=!!v[k]);
+document.addEventListener('submit',e=>{e.preventDefault();if(!D)return toast('Still loading, one moment');const f=e.target,btn=e.submitter||f.querySelector('button:not([type=button])'),v=Object.fromEntries(new FormData(f)),bool=o=>Object.keys(o).forEach(k=>v[k]=!!v[k]);
  btn.disabled=true;
  run(async()=>{
   if(f.id==='gate'){await A.setPersistence(auth,A.browserSessionPersistence);await A.signInWithEmailAndPassword(auth,ADMIN_EMAIL,v.pw);await ready;await render()}
+  if(f.id==='order'&&v.method!=='cod'&&!paying&&checkoutMethods().includes(v.method)){paying=true;payBox();$('#paybox').scrollIntoView();return}
   if(f.id==='order'){const a=lines();if(!checkoutMethods().includes(v.method))return toast('Choose a payment method');if(!a.length)return toast('Your cart is empty');if(!trxOk(v.method,v.trx))return toast(trxHelp(v.method));
    const items=Object.fromEntries(a.map(l=>[l.key,{pid:l.pid,title:l.p.title,price:l.p.price,qty:l.qty,size:l.size}]));
    const {zone,...d}=v;
@@ -381,7 +430,7 @@ document.addEventListener('submit',e=>{e.preventDefault();if(!D)return toast('St
    await dropImages(old.filter(r=>!images.includes(r)));toast('Product saved');await render()}
   if(f.id==='cat'){const id=f.dataset.id||newKey('categories'),x=f.file.files[0],old=C[id]?.image||'';const image=x?await saveImage(await shrink(x,500,150000)):old;
    await set('categories/'+id,{name:v.name,visible:!!v.visible,image});if(x)await dropImages([old]);toast('Category saved');await render()}
-  if(f.id==='pay'){bool(methods);if((v.bkash&&!v.bkashNo)||(v.nagad&&!v.nagadNo))return toast('Enter the number for each enabled method');await set('paymentSettings',v);toast('Payment settings saved')}
+  if(f.id==='pay'){bool(methods);if((v.bkash&&!v.bkashNo)||(v.nagad&&!v.nagadNo))return toast('Enter the number for each enabled method');const old=[];for(const k of ['bkash','nagad']){const x=f[k+'LogoFile'].files[0];delete v[k+'LogoFile'];v[k+'Logo']=pay[k+'Logo']||'';if(x){old.push(v[k+'Logo']);v[k+'Logo']=await saveImage(await shrink(x,300,60000))}}await set('paymentSettings',v);await dropImages(old);toast('Payment settings saved')}
   if(f.id==='settings'){const {logoFile,bannerFile,...s}=v,old=[];s.fee=+s.fee;s.feeOutside=+s.feeOutside||'';s.logo=store.logo||'';if(store.categoriesSeeded)s.categoriesSeeded=true;s.banner=s.banner.trim();
    if(!s.banner&&store.banner?.startsWith('db:'))s.banner=store.banner;
    if(f.logoFile.files[0]){old.push(store.logo);s.logo=await saveImage(await shrink(f.logoFile.files[0],400,100000))}
