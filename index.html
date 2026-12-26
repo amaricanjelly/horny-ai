@@ -1004,59 +1004,5 @@ body:not(.admin) .catgrid h3{font-size:12px;overflow-wrap:anywhere;padding:0 2px
 const fix=()=>app.querySelectorAll('.catgrid h3').forEach(h=>{if(/\/(?!\u200B)/.test(h.textContent))h.textContent=h.textContent.replace(/\/(?!\u200B)/g,'/\u200B')});
 new MutationObserver(fix).observe(app,{childList:true});fix()})();
 </script>
-<!-- calm theme -->
-<style>
-body:not(.admin){--ink:#1c1518;--plum:#5a1a3a;--wine:#2b0d1c;--gold:#a8834a;--blush:#f7f1f3;--cream:#fdfcfb;--line:#e9e4e2;--muted:#7d7174;--shadow:0 8px 24px rgba(28,21,24,.08)}
-body:not(.admin) :is(button:not(.alt),.btn,.dtile a,.dtile button){background:var(--plum);border:1px solid var(--plum);color:#fff}
-body:not(.admin) :is(.pm,.stp,#langbox,.menu) button:not(.on){background:#fff;color:var(--ink);border-color:var(--line)}
-body:not(.admin) #bnav{background:#fff;border:1px solid var(--line)}
-body:not(.admin) #bnav a{color:var(--ink)}
-body:not(.admin) #bnav a.on{background:var(--blush);color:var(--plum)}
-body:not(.admin) #dbrand{color:var(--plum);border:0;border-bottom:1px solid var(--line);border-radius:0}
-body:not(.admin) #dhero{display:block;text-align:center;background:var(--blush);color:var(--ink);border:0;padding:44px 16px}
-body:not(.admin) #dhero h2{color:var(--plum)}
-body:not(.admin) #dhero p{margin:12px auto 18px}
-body:not(.admin) .dwin,body:not(.admin) .catgrid a::before,body:not(.admin) .dframe>h2::before{display:none}
-body:not(.admin) .catgrid{margin-top:20px}
-body:not(.admin) .catgrid a{background:none;border:0;box-shadow:none}
-body:not(.admin) .catgrid .round{border-radius:50%;object-fit:cover}
-body:not(.admin) :is(.dtile,.msteps div,.mfaq details){background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none}
-body:not(.admin) .msteps b{color:var(--plum)}
-body:not(.admin) .dframe{background:none;border:0;padding:0}
-body:not(.admin) .grid article{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px}
-body:not(.admin) :is(#pq,#dtrust){background:#fff;color:var(--ink);border:1px solid var(--line)}
-body:not(.admin) #pq h2{color:var(--plum)}
-body:not(.admin) :is(footer,.prof){background:var(--wine);color:#f6e9ee}
-@media(max-width:640px){body:not(.admin) #dhero{padding:26px 12px}}
-</style>
-<style>@media(max-width:899px){#dbrand{display:none}}</style>
-<style>body:not(.admin) .bar{display:none}</style>
-<!-- more home sections -->
-<style>
-.msteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:14px}
-.msteps div,.mfaq details{background:#fff;border-radius:12px;padding:16px}
-.msteps b{display:block;font-size:18px}
-.mfaq{display:grid;gap:12px}.mfaq summary{font-weight:700}.mfaq p{margin:8px 0 0}
-</style>
-<script>
-(()=>{
-const app=document.getElementById('app');
-const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')}catch{return{}}};
-const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-function more(){
- const end=document.getElementById('dtrust');if(!end||document.getElementById('mmore'))return;
- const bn=localStorage.getItem('bc_lang')==='bn',t=(e,b)=>bn?b:e,C=read('bc_categories');
- const all=Object.entries(read('bc_products')).filter(([,p])=>p.visible&&p.stock>0&&C[p.cat]?.visible!==false);
- const budget=max=>{const a=all.filter(([,p])=>+p.price<=max).slice(0,4);
-  return a.length?`<h2 class="sec">${t('Under','বাজেট')} ৳${max}</h2><div class="grid">${a.map(([id,p])=>`<article><a href="#p/${esc(id)}"><img class="ph" data-ref="${esc(p.images?.[0])}" alt="${esc(p.title)}"></a><div class="body"><a href="#p/${esc(id)}"><h3>${esc(p.title)}</h3></a><span class="price">৳${Number(p.price).toLocaleString('en-BD')}</span></div></article>`).join('')}</div>`:''};
- const step=(h,p)=>`<div><b>${h}</b>${p}</div>`,qa=(q,a)=>`<details><summary>${q}</summary><p>${a}</p></details>`;
- const box=document.createElement('div');box.id='mmore';
- box.innerHTML=budget(500)+budget(1000)
- +`<h2 class="sec">${t('How to order','কীভাবে অর্ডার করবেন')}</h2><div class="msteps">${step(t('1. Pick','১. বাছুন'),t('Add what you like to your cart.','পছন্দের পণ্য কার্টে যোগ করুন।'))}${step(t('2. Order','২. অর্ডার করুন'),t('Give your address and choose how to pay.','ঠিকানা দিন আর পেমেন্ট পদ্ধতি বাছুন।'))}${step(t('3. Receive','৩. হাতে পান'),t('Track your order until it arrives.','পৌঁছানো পর্যন্ত অর্ডার ট্র্যাক করুন।'))}</div>`
- +`<h2 class="sec">${t('Common questions','সাধারণ প্রশ্ন')}</h2><div class="mfaq">${qa(t('How long does delivery take?','ডেলিভারিতে কত দিন লাগে?'),t('Standard is 5–7 days for ৳90. Fast is 2–3 days for ৳140.','সাধারণ ৫–৭ দিন, ৳৯০। দ্রুত ২–৩ দিন, ৳১৪০।'))}${qa(t('Can I return a product?','পণ্য ফেরত দেওয়া যায়?'),t('Yes, within 7 days if it is damaged, wrong or not as described.','হ্যাঁ, নষ্ট, ভুল বা বর্ণনার সাথে না মিললে ৭ দিনের মধ্যে।'))}${qa(t('How can I pay?','কীভাবে পেমেন্ট করব?'),t('Checkout shows the payment options for your items.','চেকআউটে আপনার পণ্যের পেমেন্ট অপশন দেখাবে।'))}</div>`;
- end.before(box)}
-new MutationObserver(more).observe(app,{childList:true});more();
-})();
-</script>
 </body>
 </html>
