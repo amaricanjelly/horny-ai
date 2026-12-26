@@ -1107,5 +1107,21 @@ html body:not(.admin) #bnav::after{content:'Be a\A Baddie ♡';white-space:pre;m
 @media(max-width:1100px){html body #dhero::after{display:none}}
 @media(max-width:640px){html body:not(.admin) #dhero{grid-template-columns:1fr;padding:22px 16px 56px;min-height:0;background:linear-gradient(120deg,#e6dbcd,#f4ede3)}html body .dwin{display:none}html body .dtile{padding-left:30%}}
 </style>
+<style>
+/* cleaner, products first */
+html body:not(.admin) #dhero{min-height:200px;padding-top:18px;padding-bottom:30px}
+html body #dhero h2{font-size:clamp(26px,3vw,38px)}
+html body .dwin{width:min(100%,230px);margin-bottom:-30px}
+html body:not(.admin) .catgrid{margin-top:14px}
+html body .dtile{min-height:110px;padding-top:12px;padding-bottom:12px}
+html body .dtile h3{font-size:22px}
+html body:not(.admin) nav .links a[href="#account"]{display:none}
+html body:not(.admin) article h3{font-size:15px}
+html body:not(.admin) article .price{font-size:18px}
+html body:not(.admin) article .acts>:first-child{min-height:42px}
+html body #dtrust{margin-top:28px}
+@media(min-width:900px){html body #dside a:not([href^="#info"]){display:none}}
+@media(max-width:640px){html body:not(.admin) #dhero{padding-bottom:20px}html body #dpromo{display:none}}
+</style>
 </body>
 </html>
