@@ -1155,7 +1155,7 @@ async function watch(){clearInterval(timer);
    msg.textContent=n===1?'Face found. Hold still...':n?'Only one face, please.':'Put your face inside the circle.';
    if(hits>=3){clearInterval(timer);go.click()}},400)}
  catch(e){console.warn(e);det=null;msg.textContent='Tap "Scan now" when your face is inside the circle.'}}
-async function open(){out.innerHTML='';go.textContent='Scan now';if(!d.open)d.showModal();
+async function open(){out.innerHTML='';d.classList.remove('done');go.textContent='Scan now';if(!d.open)d.show();
  try{stop();stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1080}}});if(!d.open)return stop();video.srcObject=stream;await video.play();msg.textContent='Put your face inside the circle.';go.disabled=false;ready??=setup();ready.catch(()=>ready=null);clearTimeout(auto);auto=setTimeout(()=>{if(stream&&d.open&&!go.disabled)go.click()},4000);watch()}
  catch{msg.textContent='Camera did not open. Please allow camera access in your browser.';go.disabled=true}}
 async function setup(){const [core,check,ai,db]=await Promise.all(['app','app-check','ai','database'].map(n=>import(V+n+'.js')));
@@ -1164,6 +1164,7 @@ async function setup(){const [core,check,ai,db]=await Promise.all(['app','app-ch
  const model=ai.getGenerativeModel(ai.getAI(app,{backend:new ai.GoogleAIBackend()}),{model:'gemini-3.5-flash-lite',generationConfig:{responseMimeType:'application/json'}});
  return {model,get:async p=>(await db.get(db.ref(db.getDatabase(app),p))).val()||{}}}
 $('#scanbtn').onclick=open;$('#sx').onclick=()=>d.close();d.onclose=stop;addEventListener('hashchange',()=>d.open&&d.close());
+out.onclick=e=>{const t=e.target.closest('[data-tab]');if(!t)return;out.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x===t));out.querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==t.dataset.tab)};
 go.onclick=async()=>{if(!stream)return open();
  const k=Math.min(1,640/Math.max(video.videoWidth,video.videoHeight)),c=document.createElement('canvas');c.width=video.videoWidth*k;c.height=video.videoHeight*k;c.getContext('2d').drawImage(video,0,0,c.width,c.height);
  clearTimeout(auto);clearInterval(timer);go.disabled=true;video.pause();msg.textContent='Analysing your skin...';
@@ -1178,9 +1179,12 @@ Products: ${JSON.stringify(stock)}`;
  const picks=(r.products||[]).map(x=>[x,stock.find(p=>p.id===x.id)]).filter(x=>x[1]);
  msg.textContent='Your results';
  const rt=(t,a)=>a?.length?`<h3>${t}</h3><ol>${a.map(x=>`<li><b>${esc(x.step)}</b> · ${esc(x.when)}<br><small>${esc(x.why)}</small></li>`).join('')}</ol>`:'';
- out.innerHTML=`<div class="box"><b>Skin type: ${esc(r.skinType)}</b>${(r.issues||[]).map(x=>`<p><b>${esc(x.name)}</b> <span class="tag">${esc(x.level)}</span><br>${esc(x.area)}: ${esc(x.note)}</p>`).join('')}${r.seeDoctor?`<p class="warn">${esc(r.seeDoctor)}</p>`:''}</div>
- <div class="box">${rt('☀️ Morning',r.morning)}${rt('🌙 Night',r.night)}${rt('📅 Weekly',r.weekly)}</div>
- <div class="box"><b>Products for you</b>${picks.map(([x,p])=>`<p><a href="#p/${esc(p.id)}"><b>${esc(p.title)}</b> · ৳${Number(p.price)} →</a><br>${esc(x.why)}<br><small>${esc(x.use)}</small></p>`).join('')||'<p>No matching product in stock right now.</p>'}</div>`}
+ const card=([x,p])=>{const full=P[p.id];return `<div class="pc"><a href="#p/${esc(p.id)}"><img data-ref="${esc(full.images?.[0])}" alt="${esc(p.title)}"></a><div><b>${esc(p.title)}</b><div class="price">৳${Number(p.price)}</div><small>${esc(x.why)}<br>${esc(x.use)}</small><div class="pb">${String(full.sizes||'').trim()?`<a class="btn" href="#p/${esc(p.id)}">Choose size</a>`:`<button type="button" data-a="buy" data-id="${esc(p.id)}">Buy now</button><button type="button" class="alt" data-a="add" data-id="${esc(p.id)}">Add to cart</button>`}</div></div></div>`};
+ out.innerHTML=`<div class="tabs"><button type="button" class="on" data-tab="prod">Products</button><button type="button" data-tab="rout">Routine</button><button type="button" data-tab="skin">My skin</button></div>
+ <div data-pane="prod">${picks.map(card).join('')||'<p>No matching product in stock right now.</p>'}</div>
+ <div data-pane="rout" hidden>${rt('☀️ Morning',r.morning)}${rt('🌙 Night',r.night)}${rt('📅 Weekly',r.weekly)}</div>
+ <div data-pane="skin" hidden><b>Skin type: ${esc(r.skinType)}</b>${(r.issues||[]).map(x=>`<p><b>${esc(x.name)}</b> <span class="tag">${esc(x.level)}</span><br>${esc(x.area)}: ${esc(x.note)}</p>`).join('')}${r.seeDoctor?`<p class="warn">${esc(r.seeDoctor)}</p>`:''}</div>`;
+ stop();d.classList.add('done');d.scrollTop=0}
  catch(e){console.error(e);ready=null;msg.textContent='Scan failed: '+String(e.code||e.message||e).slice(0,220)}
  finally{go.disabled=false;video.play().catch(()=>{});go.textContent='Scan again'}};
 </script>
@@ -1200,6 +1204,16 @@ new MutationObserver(add).observe(app,{childList:true});add()})();
 <style>
 html body #scanbtn,html body:not(.admin) #scanban button{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:#4f513a;border:1px solid #c9b27c;color:#fff;border-radius:99px;letter-spacing:.02em;font-weight:600;box-shadow:0 8px 22px rgba(47,42,34,.25)}
 html body.admin #scanbtn{display:none}
+</style>
+<style>
+#scan.done{position:fixed;inset:0;margin:0;z-index:8;width:100%;max-width:none;height:100%;max-height:none;border:0;border-radius:0;overflow-y:auto;background:#f7f2ea;box-sizing:border-box;padding:14px max(14px,calc(50% - 320px)) 110px}
+#scan.done #cam,#scan.done #smsg{display:none}
+#sres .tabs{position:sticky;top:-14px;display:flex;gap:6px;padding:12px 0;background:#f7f2ea;z-index:1}
+html body #sres .tabs button{flex:1;padding:11px 6px;background:#fff;border:1px solid #e4d9ca;color:#2f2a22}
+html body #sres .tabs button.on{background:#4f513a;color:#fff}
+.pc{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;background:#fff;border:1px solid #e4d9ca;border-radius:18px;padding:12px;margin-bottom:12px}
+.pc img{width:110px;height:138px;object-fit:contain}
+.pb{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.pb button,.pb .btn{padding:9px 18px}
 </style>
 </body>
 </html>
