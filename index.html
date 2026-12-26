@@ -1124,7 +1124,7 @@ html body #dtrust{margin-top:28px}
 @media(max-width:640px){html body:not(.admin) #dhero{padding-bottom:20px}html body #dpromo{display:none}}
 </style>
 <!-- face scan -->
-<button type="button" id="scanbtn">✨ Face Scan</button>
+<button type="button" id="scanbtn"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M9 10h.01M15 10h.01M9 15c2 1.5 4 1.5 6 0"/></svg><span>AI Skin Scan</span></button>
 <dialog id="scan"><div class="sh"><b>Skin Scan</b><button type="button" id="sx" aria-label="Close">✕</button></div>
 <div id="cam"><video playsinline muted></video><i></i></div>
 <p id="smsg">মেকআপ ছাড়া, ভালো আলোতে মুখটি গোল ঘরে রাখুন।</p>
@@ -1173,5 +1173,22 @@ Products: ${JSON.stringify(stock)}`;
  catch(e){console.error(e);ready=null;msg.textContent='স্ক্যান করা যায়নি। আবার চেষ্টা করুন।'}
  finally{go.disabled=false;video.play().catch(()=>{});go.textContent='আবার স্ক্যান করুন'}};
 </script>
+<style>
+#scanban{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-top:14px;padding:18px 22px;border-radius:18px;background:#e6e3d5;border:2px solid #90937a}
+#scanban h2{margin:0;font-size:clamp(20px,3vw,28px)}#scanban p{margin:4px 0 0}
+html body:not(.admin) #scanban button{font-size:17px;font-weight:700;padding:13px 26px}
+@media(max-width:640px){#scanban{text-align:center;justify-content:center;padding:16px}html body:not(.admin) #scanban button{width:100%}}
+</style>
+<script>
+(()=>{const app=document.getElementById('app');
+function add(){const h=app.querySelector('.hh');if(!h||document.getElementById('scanban'))return;
+ h.insertAdjacentHTML('afterend','<section id="scanban"><div><h2>Find the Right Skincare for You</h2><p>Scan your face to see your visible skin concerns and get matching product suggestions.</p></div><button type="button"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M9 10h.01M15 10h.01M9 15c2 1.5 4 1.5 6 0"/></svg><span>Start Free Skin Scan</span></button></section>');
+ document.querySelector('#scanban button').onclick=()=>document.getElementById('scanbtn').click()}
+new MutationObserver(add).observe(app,{childList:true});add()})();
+</script>
+<style>
+html body #scanbtn,html body:not(.admin) #scanban button{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:#4f513a;border:1px solid #c9b27c;color:#fff;border-radius:99px;letter-spacing:.02em;font-weight:600;box-shadow:0 8px 22px rgba(47,42,34,.25)}
+html body.admin #scanbtn{display:none}
+</style>
 </body>
 </html>
