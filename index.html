@@ -905,5 +905,81 @@ body.admin #supbtn,body.admin #sup{display:none}
 @media(max-width:760px){#supbtn{bottom:80px}#sup{bottom:132px}#wa{bottom:134px}}
 </style>
 <style>:where(body:not(.admin)) #lg{padding:8px 18px}@media(max-width:600px){nav #lg{margin-left:auto}nav #q{order:1;flex-basis:100%}nav #cats{order:3}}</style>
+<!-- Baddie's Cart: boutique layout. Paste just above the LAST </body> -->
+<style>
+body:not(.admin) .bar{display:block;background:var(--wine);color:#f6e9ee}
+#dhero{position:relative;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:center;margin-top:14px;padding:42px 36px 70px;border-radius:20px;overflow:hidden;background:var(--wine);color:#f6e9ee;border:1px solid var(--gold)}
+#dhero h2{margin:0;color:#fff;font-size:clamp(36px,5.5vw,62px);line-height:1.05}
+#dhero p{max-width:34ch;margin:16px 0 22px}
+body:not(.admin) #dhero .btn{background:var(--plum);border:1px solid var(--gold);border-radius:99px}
+.dwin{justify-self:center;position:relative;width:min(100%,300px);aspect-ratio:4/5;border:6px double var(--gold);border-radius:999px 999px 12px 12px;overflow:hidden;background:var(--plum)}
+.dwin::after{content:'';position:absolute;top:18%;right:22%;width:46px;height:46px;border-radius:50%;background:#f6e9ee;box-shadow:0 0 34px #f6e9ee}
+.dwin img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover}
+body:not(.admin) .hh{display:none}
+body:not(.admin) .catgrid{position:relative;gap:10px;margin-top:-44px;padding:0 10px}
+body:not(.admin) .catgrid a{position:relative;width:104px;padding:6px 6px 0;background:var(--cream);border:1px solid var(--gold);border-radius:60px 60px 14px 14px;box-shadow:var(--shadow);transition:transform .2s}
+body:not(.admin) .catgrid a:hover{transform:translateY(-4px)}
+body:not(.admin) .catgrid .round{width:90px;height:100px;border-radius:50px 50px 8px 8px;object-fit:contain;background:var(--blush)}
+.catgrid a::before,.dframe>h2::before{content:'';position:absolute;top:-8px;left:50%;width:30px;height:16px;translate:-50% 0;background:var(--plum);clip-path:polygon(0 0,50% 35%,100% 0,100% 100%,50% 65%,0 100%)}
+#dpromo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px;margin:22px 0}
+.dtile{display:grid;gap:6px;justify-items:center;align-content:center;text-align:center;padding:24px 16px;border-radius:16px;border:1px solid var(--gold);background:var(--wine);color:#f6e9ee}
+.dtile.light{background:var(--blush);color:var(--ink)}
+.dtile h3{margin:0;font-size:27px}
+body:not(.admin) .dtile :is(a,button){margin-top:6px;padding:8px 20px;border-radius:99px;background:var(--plum);border:1px solid var(--gold);color:#fff}
+.dframe{margin:28px 0;padding:6px 16px 18px;background:var(--blush);border:3px double var(--gold);border-radius:20px}
+body:not(.admin) .dframe>h2.sec{position:relative;text-align:center;margin:18px 0}
+body:not(.admin) .dframe>h2.sec::after{margin:8px auto 0}
+body:not(.admin) .dframe article{background:#fff;border:1px solid var(--line);border-radius:14px;padding:6px}
+#dtrust{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-top:36px;border:1px solid var(--gold);border-radius:16px;background:var(--wine);color:#f6e9ee;text-align:center}
+#dtrust div{padding:18px 10px}#dtrust b{display:block;font:700 20px 'Cormorant Garamond',serif}
+#dside{display:none}
+@media(min-width:900px){
+ body:not(.admin){padding-left:220px}
+ body:not(.admin) #bnav{left:0;top:0;bottom:0;transform:none;width:220px;border-radius:0;padding:20px 14px;overflow-y:auto;justify-content:flex-start;border-right:3px double var(--gold)}
+ body:not(.admin) #bnav a{flex:none;flex-direction:row;gap:10px;padding:9px 14px;border-radius:99px;font-size:14px}
+ #dside{display:flex;flex-direction:column}
+ #dbrand{order:-1;text-align:center;color:#fff;font:700 28px/1.15 'Cormorant Garamond',serif;border:1px solid var(--gold);border-radius:60px 60px 16px 16px;padding:26px 8px 18px;margin-bottom:12px}
+ body:not(.admin) header .logo,body:not(.admin) #cats{display:none}
+ body:not(.admin) nav .links{display:flex}
+ body:not(.admin) nav{padding-bottom:12px}
+}
+@media(max-width:640px){#dhero{grid-template-columns:1fr;padding:30px 20px 64px;text-align:center}#dhero p{margin-inline:auto}.dwin{width:190px}}
+</style>
+<script>
+(()=>{
+const app=document.getElementById('app'),nav=document.getElementById('bnav'),cats=document.getElementById('cats'),logo=document.getElementById('logo');
+const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')}catch{return{}}};
+const el=(html)=>{const t=document.createElement('template');t.innerHTML=html;return t.content.firstElementChild};
+const brand=el('<div id="dbrand"></div>'),side=el('<div id="dside"></div>');
+nav.prepend(brand);nav.append(side);
+function sidebar(){
+ brand.textContent=read('bc_storeSettings').name||"Baddie's Cart";
+ side.innerHTML=[...cats.querySelectorAll('a')].slice(1).map(a=>`<a href="${a.getAttribute('href')}">${a.innerHTML}</a>`).join('')+'<a href="#info/about">About</a><a href="#info/contact">Contact</a>'}
+new MutationObserver(sidebar).observe(cats,{childList:true});
+new MutationObserver(sidebar).observe(logo,{childList:true});
+sidebar();
+const find=re=>{const c=Object.entries(read('bc_categories')).find(([,c])=>c.visible!==false&&re.test(c.name));return c?'#c/'+c[0]:'#'};
+function home(){
+ const h=app.querySelector('.hh');if(!h||document.getElementById('dhero'))return;
+ const s=read('bc_storeSettings'),bn=localStorage.getItem('bc_lang')==='bn',t=(e,b)=>bn?b:e;
+ const name=String(s.name||"Baddie's Cart").replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+ const hero=el(`<section id="dhero"><div><h2>${t('Welcome to','স্বাগতম')}<br>${name}</h2><p>${t('Fashion, perfume, beauty, chocolate and gadgets, delivered across Bangladesh.','ফ্যাশন, পারফিউম, বিউটি, চকলেট ও গ্যাজেট, সারা বাংলাদেশে ডেলিভারি।')}</p><button type="button" class="btn">${t('Start shopping','কেনাকাটা শুরু করুন')}</button></div><div class="dwin"></div></section>`);
+ if(s.banner){const i=document.createElement('img');i.alt='';if(s.banner.startsWith('db:')){i.dataset.ref=s.banner}else i.src=s.banner;i.onerror=()=>i.remove();hero.querySelector('.dwin').append(i)}
+ hero.querySelector('button').onclick=()=>(app.querySelector('.dframe')||app.querySelector('.grid'))?.scrollIntoView({behavior:'smooth'});
+ const promo=el(`<div id="dpromo">
+ <div class="dtile"><h3>${t('Perfume corner','পারফিউম কর্নার')}</h3><span>${t('Find your scent','আপনার সুগন্ধ খুঁজুন')}</span><a href="${find(/perfume|পারফিউম/i)}">${t('Shop perfume','পারফিউম দেখুন')}</a></div>
+ <div class="dtile light"><h3>${t('Need help?','সাহায্য লাগবে?')}</h3><span>${t('Ask us about your order','অর্ডার নিয়ে জিজ্ঞেস করুন')}</span><button type="button" data-a="support">${t('Chat with us','চ্যাট করুন')}</button></div>
+ <div class="dtile"><h3>${t('Gift picks','উপহার')}</h3><span>${t('For someone special','প্রিয় মানুষের জন্য')}</span><a href="${find(/gift|উপহার/i)}">${t('Shop gifts','উপহার দেখুন')}</a></div></div>`);
+ const title=app.querySelector('h2.sec.mid'),grid=app.querySelector('.catgrid');
+ h.after(hero,...(grid?[grid]:[]),promo);title?.remove();
+ const heads=[...app.querySelectorAll(':scope>h2.sec')];
+ const head=heads.find(x=>/New arrivals|নতুন পণ্য/.test(x.textContent))||heads.find(x=>x.nextElementSibling?.matches('.grid'));
+ if(head){const box=el('<section class="dframe"></section>');box.append(head,head.nextElementSibling);promo.after(box)}
+ app.append(el(`<div id="dtrust"><div><b>${t('Cash on Delivery','ক্যাশ অন ডেলিভারি')}</b>${t('On eligible items','নির্দিষ্ট পণ্যে')}</div><div><b>${t('Fast delivery','দ্রুত ডেলিভারি')}</b>${t('2–3 days, ৳140','২–৩ দিন, ৳১৪০')}</div><div><b>${t('7-day returns','৭ দিনে রিটার্ন')}</b>${t('Damaged or wrong items','নষ্ট বা ভুল পণ্যে')}</div><div><b>${t('Support','সাপোর্ট')}</b>${t('Chat with our team','আমাদের টিমের সাথে চ্যাট')}</div></div>`));
+}
+new MutationObserver(home).observe(app,{childList:true});
+home();
+})();
+</script>
 </body>
 </html>
