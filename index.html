@@ -1256,13 +1256,7 @@ d.addEventListener('click',e=>{const l=e.target.closest('[data-lang2]'),t=e.targ
 html body:not(.admin) #scanban button{font-size:17px;font-weight:700;padding:13px 26px}
 @media(max-width:640px){#scanban{text-align:center;justify-content:center;padding:16px}html body:not(.admin) #scanban button{width:100%}}
 </style>
-<script>
-(()=>{const app=document.getElementById('app');
-function add(){const h=app.querySelector('.hh');if(!h||document.getElementById('scanban'))return;
- h.insertAdjacentHTML('afterend','<section id="scanban"><div><h2>Find the Right Skincare for You</h2><p>Scan your face to see your visible skin concerns and get matching product suggestions.</p></div><button type="button"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M9 10h.01M15 10h.01M9 15c2 1.5 4 1.5 6 0"/></svg><span>Start Free Skin Scan</span></button></section>');
- document.querySelector('#scanban button').onclick=()=>document.getElementById('scanbtn').click()}
-new MutationObserver(add).observe(app,{childList:true});add()})();
-</script>
+
 <style>
 html body #scanbtn,html body:not(.admin) #scanban button{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:#4f513a;border:1px solid #c9b27c;color:#fff;border-radius:99px;letter-spacing:.02em;font-weight:600;box-shadow:0 8px 22px rgba(47,42,34,.25)}
 html body.admin #scanbtn{display:none}
@@ -1325,5 +1319,12 @@ addEventListener('hashchange',()=>{if(dlg.open)dlg.close();if(location.hash==='#
 const seen=new MutationObserver(()=>{const m=document.querySelector('.menu');if(m&&!m.querySelector('[data-x=open]')){const b=document.createElement('button');b.dataset.x='open';b.innerHTML='<i></i><span>Affiliate</span>';b.firstChild.append(svg('link'));m.append(b)}icons()});
 seen.observe(document.body,{childList:true,subtree:true,characterData:true});icons();
 </script>
+<style>
+/* products first */
+html body:not(.admin) #dhero,html body:not(.admin) #dpromo,html body:not(.admin) #pq,html body:not(.admin) .bar,html body:not(.admin) .catgrid,html body:not(.admin) h2.sec.mid,html body:not(.admin) .hh{display:none}
+html body:not(.admin) .dframe{margin-top:8px}
+html body:not(.admin) h2.sec,html body:not(.admin) .dframe>h2.sec{margin:16px 0 12px}
+@media(min-width:900px){html body #dside a:not([href^="#info"]){display:flex}}
+</style>
 </body>
 </html>
