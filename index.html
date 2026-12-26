@@ -1009,7 +1009,7 @@ new MutationObserver(fix).observe(app,{childList:true});fix()})();
 @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap');
 body:not(.admin){--ink:#1b0b14;--plum:#e0196e;--wine:#1b0b14;--gold:#1b0b14;--blush:#ffe3ef;--cream:#fff6fa;--line:#1b0b14;--muted:#6f5662;--shadow:4px 4px 0 #1b0b14;background:#fff6fa}
 body:not(.admin) header{background:#fff6fa;border-bottom:2px solid #1b0b14}
-body:not(.admin) .bar{display:block;background:#ffe14d;color:#1b0b14;font-weight:700;border-bottom:2px solid #1b0b14}
+body:not(.admin) .bar{display:block;background:#ffc2dc;color:#1b0b14;font-weight:700;border-bottom:2px solid #1b0b14}
 body:not(.admin) :is(h1,h2,h3,.logo,#dbrand,#dtrust b){font-family:'Bricolage Grotesque','Hind Siliguri',sans-serif;font-weight:800;font-style:normal}
 body:not(.admin) :is(#q,.links){border-radius:99px}
 body:not(.admin) #q{background:#fff;border:2px solid #1b0b14}
@@ -1017,30 +1017,31 @@ body:not(.admin) :is(button,.btn,#dhero .btn,.dtile a,.dtile button){background:
 body:not(.admin) :is(button.alt,.pm button,.stp button,#langbox button:not(.on),.menu button){background:#fff;color:#1b0b14}
 body:not(.admin) #bnav{background:#ffd3e6;border:2px solid #1b0b14}
 body:not(.admin) #bnav a{color:#1b0b14}
-body:not(.admin) #bnav a.on{background:#1b0b14;color:#ffe14d}
-body:not(.admin) #dbrand{color:#1b0b14;background:#ffe14d;border:2px solid #1b0b14;border-radius:14px;padding:14px 6px;font-size:22px;rotate:-3deg;box-shadow:var(--shadow)}
+body:not(.admin) #bnav a.on{background:#1b0b14;color:#ffc2dc}
+body:not(.admin) #dbrand{color:#1b0b14;background:#ffc2dc;border:2px solid #1b0b14;border-radius:14px;padding:14px 6px;font-size:22px;rotate:-3deg;box-shadow:var(--shadow)}
 body:not(.admin) #dhero{display:block;text-align:center;background:#e0196e radial-gradient(#ff5a9f 2px,transparent 2px) 0 0/22px 22px;color:#fff;border:2px solid #1b0b14;border-radius:24px;box-shadow:6px 6px 0 #1b0b14;padding:30px 16px}
 body:not(.admin) #dhero h2{font-size:clamp(30px,5vw,56px);color:#fff;text-shadow:3px 3px 0 #1b0b14}
 body:not(.admin) #dhero p{margin:12px auto 18px;background:#fff;color:#1b0b14;padding:6px 16px;border-radius:12px;width:fit-content;font-weight:600}
-body:not(.admin) #dhero .btn{background:#ffe14d;color:#1b0b14;font-weight:800}
+body:not(.admin) #dhero .btn{background:#ffc2dc;color:#1b0b14;font-weight:800}
 body:not(.admin) .dwin,body:not(.admin) .catgrid a::before,body:not(.admin) .dframe>h2::before{display:none}
 body:not(.admin) .catgrid{margin-top:22px;gap:14px;padding:10px 6px 14px}
 body:not(.admin) .catgrid a{background:#fff;border:2px solid #1b0b14;border-radius:14px;padding:6px 6px 0;box-shadow:var(--shadow);rotate:-2deg;transition:rotate .2s}
-body:not(.admin) .catgrid a:nth-child(even){rotate:2deg;background:#ffe14d}
+body:not(.admin) .catgrid a:nth-child(even){rotate:2deg;background:#ffc2dc}
 body:not(.admin) .catgrid a:hover{rotate:0deg}
 body:not(.admin) .catgrid .round{border-radius:9px;object-fit:cover}
-body:not(.admin) .dtile{background:#ffe14d;color:#1b0b14;border:2px solid #1b0b14;box-shadow:var(--shadow)}
+body:not(.admin) .dtile{background:#ffc2dc;color:#1b0b14;border:2px solid #1b0b14;box-shadow:var(--shadow)}
 body:not(.admin) .dtile.light{background:#d9c8ff}
 body:not(.admin) .dtile:last-child{background:#bff0d4}
 body:not(.admin) .dframe{background:none;border:0;padding:0}
 body:not(.admin) .dframe>h2.sec,body:not(.admin) main>h2.sec{text-align:left}
 body:not(.admin) h2.sec::after{height:8px;width:70px;margin:6px 0 0;background:#e0196e;border-radius:9px}
 body:not(.admin) .grid article{background:#fff;border:2px solid #1b0b14;border-radius:16px;padding:6px;box-shadow:var(--shadow)}
-body:not(.admin) .off{background:#ffe14d;color:#1b0b14;border:2px solid #1b0b14}
+body:not(.admin) .off{background:#ffc2dc;color:#1b0b14;border:2px solid #1b0b14}
 body:not(.admin) :is(#pq,#dtrust,footer,.prof){background:#1b0b14;color:#fff}
-body:not(.admin) #pq h2{color:#ffe14d}
+body:not(.admin) #pq h2{color:#ffc2dc}
 @media(max-width:640px){body:not(.admin) #dhero{padding:20px 10px}body:not(.admin) .catgrid{margin-top:12px}}
 </style>
 <style>@media(max-width:899px){#dbrand{display:none}}</style>
+<style>body:not(.admin) .bar{display:none}</style>
 </body>
 </html>
