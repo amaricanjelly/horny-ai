@@ -1293,17 +1293,26 @@ while(!core.getApps().length)await new Promise(r=>setTimeout(r,200));
 const auth=A.getAuth(core.getApp()),db=D.getDatabase(core.getApp()),R=p=>D.ref(db,p),get=async p=>(await D.get(R(p))).val(),set=(p,v)=>D.set(R(p),v);
 const shell=h=>{dlg.innerHTML=h+'<p><button type="button" class="alt" data-x="close">Close</button></p>';if(!dlg.open)dlg.showModal()};
 async function mine(){const u=auth.currentUser;if(!u)return;const a=await get('affiliates/'+u.uid);
- if(!a)return shell(`<h2>Become an affiliate</h2><p>Earn ${RATE}% on delivered orders from your link.</p><input id="affno" placeholder="bKash number 01XXXXXXXXX"> <button type="button" data-x="apply">Apply</button>`);
+ if(!a)return shell(`<h2>Become an affiliate</h2><p>Earn 5–10% on every product sold through your link.</p><input id="affno" placeholder="bKash number 01XXXXXXXXX"> <button type="button" data-x="apply">Apply</button>`);
  if(a.status!=='approved')return shell(`<h2>Affiliate</h2><p>Status: ${esc(a.status)}</p>`);
- const e=Object.values(await get('affiliateEarnings/'+u.uid)||{}),sum=s=>e.filter(x=>x.status===s).reduce((t,x)=>t+x.amount,0),link=location.origin+location.pathname+'?ref='+u.uid;
- shell(`<h2>Affiliate dashboard</h2><p style="overflow-wrap:anywhere">${esc(link)}</p><button type="button" data-x="copy" data-v="${esc(link)}">Copy link</button><p>Orders: ${e.length}<br>Waiting: ৳${sum('waiting')}<br>Ready to pay: ৳${sum('ready')}<br>Paid: ৳${sum('paid')}</p>`)}
-async function admin(){const [a,refs,orders]=await Promise.all(['affiliates','orderRefs','orders'].map(get));const rows=[];
+ const [E,W,prods,cats,rates]=await Promise.all(['affiliateEarnings/'+u.uid,'affiliateWithdraw/'+u.uid,'products','categories','affiliateRates'].map(get));
+ const {bal,paid,wait}=money(E,W),base=location.origin+location.pathname+'?ref='+u.uid;
+ shell(`<h2>${esc(a.name)}</h2><p>bKash: ${esc(a.number)}<br><b>Balance: ৳${bal}</b><br>Waiting: ৳${wait}<br>Withdrawn: ৳${paid}</p><input id="wamt" type="number" min="${MIN}" max="${bal}" placeholder="Amount (min ৳${MIN})"> <button type="button" data-x="withdraw" data-v="${bal}">Withdraw to bKash</button>`
+ +list(W).map(([,w])=>`<p>৳${+w.amount}: ${esc(w.status)}</p>`).join('')+'<h2>Products</h2>'
+ +list(prods).filter(([,p])=>p.visible&&cats?.[p.cat]?.visible!==false).map(([id,p])=>{const r=rate(rates,id);return `<div class="box row"><img data-ref="${esc(p.images?.[0])}" alt="" style="width:56px;height:70px;object-fit:contain"><span class="grow">${esc(p.title)}<br>৳${+p.price}, you earn ৳${Math.round(p.price*r/100)} (${r}%)</span><button type="button" data-x="copy" data-v="${esc(base+'#p/'+id)}">Copy link</button></div>`}).join(''))}
+async function admin(){const [a,refs,orders,rates,all,W,prods]=await Promise.all(['affiliates','orderRefs','orders','affiliateRates','affiliateEarnings','affiliateWithdraw','products'].map(get));const E={};
  for(const [id,r] of list(refs)){const o=orders?.[id];if(!o||a?.[r.ref]?.status!=='approved'||r.ref===o.uid)continue;
-  const amount=Math.max(0,Math.round((Object.values(o.items||{}).reduce((t,i)=>t+i.price*i.qty,0)-(o.discount||0))*RATE/100));
-  const status=r.paid?'paid':o.status!=='Delivered'?(o.status==='Cancelled'?'cancelled':'waiting'):Date.now()-o.created>WAIT?'ready':'waiting';
-  const val={amount:r.paid||amount,status};await set(`affiliateEarnings/${r.ref}/${id}`,val);rows.push([id,r.ref,val])}
- shell('<h2>Applications</h2>'+(list(a).map(([u,x])=>`<div class="box">${esc(x.name)}, ${esc(x.number)} (${esc(x.status)})<br><button type="button" data-x="approved" data-v="${esc(u)}">Approve</button> <button type="button" class="alt" data-x="rejected" data-v="${esc(u)}">Reject</button></div>`).join('')||'<p>None.</p>')
- +'<h2>Commissions</h2>'+(rows.map(([id,u,v])=>`<div class="box">${esc(a[u].name)}, ${esc(a[u].number)}<br>Order ${esc(id)}: ৳${+v.amount} (${v.status}) ${v.status==='ready'?`<button type="button" data-x="paid" data-v="${esc(id)}" data-n="${+v.amount}">Mark paid</button>`:''}</div>`).join('')||'<p>None.</p>'))}
+  const items=Object.entries(o.items||{}),sub=items.reduce((t,[,i])=>t+i.price*i.qty,0)||1;
+  const calc=Math.max(0,Math.round(items.reduce((t,[k,i])=>t+i.price*i.qty*rate(rates,i.pid||k.split('|')[0])/100,0)*(sub-(o.discount||0))/sub));
+  const old=all?.[r.ref]?.[id],status=r.paid?'paid':o.status==='Cancelled'?'cancelled':o.status==='Delivered'&&Date.now()-o.created>WAIT?'ready':'waiting';
+  const val={amount:r.paid||(old?.status==='ready'?old.amount:calc),status};await set(`affiliateEarnings/${r.ref}/${id}`,val);(E[r.ref]??={})[id]=val}
+ shell('<h2>Withdraw requests</h2>'+(list(W).flatMap(([u,m])=>list(m).filter(([,w])=>w.status==='requested').map(([k,w])=>`<div class="box">${esc(a?.[u]?.name)}, bKash ${esc(w.number)}<br>৳${+w.amount} (earned and ready: ৳${money(E[u]).bal})<br><button type="button" data-x="wpaid" data-v="${esc(u+'/'+k)}">Mark paid</button> <button type="button" class="alt" data-x="wrejected" data-v="${esc(u+'/'+k)}">Reject</button></div>`)).join('')||'<p>None.</p>')
+ +'<h2>Affiliates</h2>'+(list(a).map(([u,x])=>`<div class="box">${esc(x.name)}, ${esc(x.number)} (${esc(x.status)})<br><button type="button" data-x="approved" data-v="${esc(u)}">Approve</button> <button type="button" class="alt" data-x="rejected" data-v="${esc(u)}">Reject</button></div>`).join('')||'<p>None.</p>')
+ +'<h2>Commission % per product</h2>'+list(prods).map(([id,p])=>`<div class="box row"><span class="grow">${esc(p.title)}</span><select data-rate="${esc(id)}">${[5,6,7,8,9,10].map(n=>`<option ${n===rate(rates,id)?'selected':''}>${n}</option>`).join('')}</select></div>`).join(''))}
+const MIN=100,rate=(r,id)=>+r?.[id]||RATE;
+function money(E,W){const e=Object.values(E||{}),w=Object.values(W||{}),sum=(a,f)=>a.filter(f).reduce((t,x)=>t+ +x.amount,0);
+ return {bal:sum(e,x=>x.status==='ready')-sum(w,x=>x.status!=='rejected'),paid:sum(w,x=>x.status==='paid'),wait:sum(e,x=>x.status==='waiting')}}
+document.addEventListener('change',e=>{const id=e.target.dataset.rate;if(id)safe(()=>set('affiliateRates/'+id,+e.target.value))});
 async function track(){const u=auth.currentUser;let r;try{r=JSON.parse(localStorage.bc_ref)}catch{return}
  if(!u||r[0]===u.uid||Date.now()-r[1]>30*864e5)return;
  const o=(await D.get(D.query(R('orders'),D.orderByChild('uid'),D.equalTo(u.uid)))).val();
@@ -1313,7 +1322,8 @@ const safe=f=>f().catch(e=>{console.error(e);document.getElementById('toast').te
 document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const {x,v,n}=b.dataset,u=auth.currentUser;
  if(x==='close')dlg.close();else if(x==='open')safe(mine);else if(x==='copy')navigator.clipboard.writeText(v).then(()=>b.textContent='Copied');
  else if(x==='apply'){const number=document.getElementById('affno').value.trim();if(/^01\d{9}$/.test(number))safe(async()=>{await set('affiliates/'+u.uid,{name:u.displayName||u.email,number,status:'pending'});await mine()})}
- else safe(async()=>{if(x==='paid')await set(`orderRefs/${v}/paid`,+n);else await set(`affiliates/${v}/status`,x);await admin()})});
+ else if(x==='withdraw'){const amount=Math.floor(+document.getElementById('wamt').value);if(amount>=MIN&&amount<=+v){b.disabled=true;safe(async()=>{const a=await get('affiliates/'+u.uid);await D.set(D.push(R('affiliateWithdraw/'+u.uid)),{amount,number:a.number,at:Date.now(),status:'requested'});await mine()})}else b.textContent='Check the amount'}
+ else safe(async()=>{if(x[0]==='w')await set(`affiliateWithdraw/${v}/status`,x.slice(1));else await set(`affiliates/${v}/status`,x);await admin()})});
 ab.onclick=()=>{if(auth.currentUser?.email===ADMIN)safe(admin)};
 addEventListener('hashchange',()=>{if(dlg.open)dlg.close();if(location.hash==='#orders/done')safe(track)});
 const seen=new MutationObserver(()=>{const m=document.querySelector('.menu');if(m&&!m.querySelector('[data-x=open]')){const b=document.createElement('button');b.dataset.x='open';b.innerHTML='<i></i><span>Affiliate</span>';b.firstChild.append(svg('link'));m.append(b)}icons()});
