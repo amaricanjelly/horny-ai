@@ -1043,5 +1043,32 @@ body:not(.admin) #pq h2{color:#ffc2dc}
 </style>
 <style>@media(max-width:899px){#dbrand{display:none}}</style>
 <style>body:not(.admin) .bar{display:none}</style>
+<!-- more home sections -->
+<style>
+.msteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:14px}
+.msteps div,.mfaq details{background:#fff;border:2px solid #1b0b14;border-radius:16px;padding:16px;box-shadow:4px 4px 0 #1b0b14}
+.msteps b{display:block;font-size:18px;color:#e0196e}
+.mfaq{display:grid;gap:12px}.mfaq summary{font-weight:700}.mfaq p{margin:8px 0 0}
+</style>
+<script>
+(()=>{
+const app=document.getElementById('app');
+const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')}catch{return{}}};
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function more(){
+ const end=document.getElementById('dtrust');if(!end||document.getElementById('mmore'))return;
+ const bn=localStorage.getItem('bc_lang')==='bn',t=(e,b)=>bn?b:e,C=read('bc_categories');
+ const all=Object.entries(read('bc_products')).filter(([,p])=>p.visible&&p.stock>0&&C[p.cat]?.visible!==false);
+ const budget=max=>{const a=all.filter(([,p])=>+p.price<=max).slice(0,4);
+  return a.length?`<h2 class="sec">${t('Under','বাজেট')} ৳${max}</h2><div class="grid">${a.map(([id,p])=>`<article><a href="#p/${esc(id)}"><img class="ph" data-ref="${esc(p.images?.[0])}" alt="${esc(p.title)}"></a><div class="body"><a href="#p/${esc(id)}"><h3>${esc(p.title)}</h3></a><span class="price">৳${Number(p.price).toLocaleString('en-BD')}</span></div></article>`).join('')}</div>`:''};
+ const step=(h,p)=>`<div><b>${h}</b>${p}</div>`,qa=(q,a)=>`<details><summary>${q}</summary><p>${a}</p></details>`;
+ const box=document.createElement('div');box.id='mmore';
+ box.innerHTML=budget(500)+budget(1000)
+ +`<h2 class="sec">${t('How to order','কীভাবে অর্ডার করবেন')}</h2><div class="msteps">${step(t('1. Pick','১. বাছুন'),t('Add what you like to your cart.','পছন্দের পণ্য কার্টে যোগ করুন।'))}${step(t('2. Order','২. অর্ডার করুন'),t('Give your address and choose how to pay.','ঠিকানা দিন আর পেমেন্ট পদ্ধতি বাছুন।'))}${step(t('3. Receive','৩. হাতে পান'),t('Track your order until it arrives.','পৌঁছানো পর্যন্ত অর্ডার ট্র্যাক করুন।'))}</div>`
+ +`<h2 class="sec">${t('Common questions','সাধারণ প্রশ্ন')}</h2><div class="mfaq">${qa(t('How long does delivery take?','ডেলিভারিতে কত দিন লাগে?'),t('Standard is 5–7 days for ৳90. Fast is 2–3 days for ৳140.','সাধারণ ৫–৭ দিন, ৳৯০। দ্রুত ২–৩ দিন, ৳১৪০।'))}${qa(t('Can I return a product?','পণ্য ফেরত দেওয়া যায়?'),t('Yes, within 7 days if it is damaged, wrong or not as described.','হ্যাঁ, নষ্ট, ভুল বা বর্ণনার সাথে না মিললে ৭ দিনের মধ্যে।'))}${qa(t('How can I pay?','কীভাবে পেমেন্ট করব?'),t('Checkout shows the payment options for your items.','চেকআউটে আপনার পণ্যের পেমেন্ট অপশন দেখাবে।'))}</div>`;
+ end.before(box)}
+new MutationObserver(more).observe(app,{childList:true});more();
+})();
+</script>
 </body>
 </html>
