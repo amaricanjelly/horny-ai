@@ -250,7 +250,7 @@ const inCart=pid=>lines().filter(l=>l.pid===pid).reduce((t,l)=>t+l.qty,0);
 const sum=a=>a.reduce((t,l)=>t+l.price*l.qty,0);
 const subtotal=()=>sum(lines().map(l=>({price:l.p.price,qty:l.qty})));
 const total=o=>sum(Object.values(o.items||{}))+(o.delivery||0)-(o.discount||0);
-const fee=z=>z==='fast'?140:90;
+const fee=z=>z==='fast'?+(store.feeFast||140):+(store.feeStd||90);
 const PRIZE={off10:'10% discount',gift:'Buy 2, get 1 free gift',ship:'Free delivery'};
 const reward=()=>{try{const r=localStorage.bc_reward;return PRIZE[r]?r:''}catch{return''}};
 function perk(zone){const r=user&&!myOrders().length?reward():'',qty=lines().reduce((t,l)=>t+l.qty,0),ok=r&&(r!=='gift'||qty>=2);
@@ -336,7 +336,7 @@ async function render(){
  else if(page==='cart'){const a=lines();el.innerHTML='<h2>Your cart</h2>'+(a.map(l=>`<div class="row box">${pic(l.p.images?.[0])}<div class="grow">${esc(l.p.title)}${l.size?' ['+esc(l.size)+']':''}<br>${tk(l.p.price)} × ${l.qty} = <b>${tk(l.p.price*l.qty)}</b>${inCart(l.pid)>l.p.stock?'<br><span class="warn">Only '+(+l.p.stock)+' left</span>':''}</div>${[[-1,'−'],[1,'+']].map(([n,s])=>`<button class="alt" data-a="qty" data-id="${esc(l.key)}" data-n="${n}">${s}</button>`).join('')}<button class="alt" data-a="rm" data-id="${esc(l.key)}">Remove</button></div>`).join('')||'<p>Your cart is empty.</p>')+(a.length?`<h3>Subtotal ${tk(subtotal())}</h3><a class="btn" href="#checkout">Checkout</a>`:'')}
  else if(page==='checkout'){const a=lines(),bad=a.find(l=>!l.p.visible||inCart(l.pid)>l.p.stock);if(!a.length||bad){el.innerHTML=`<p>${bad?'An item in your cart is unavailable in that quantity.':'Your cart is empty.'} <a href="#cart">Back to cart</a></p>`;return}
   const s=(await get('users/'+user.uid))||{};orderId=newKey('orders');paying=false;
-  const zone=`<fieldset class="ship"><legend>Delivery speed</legend>${[['standard','Standard, 5–7 days',90],['fast','Fast, 2–3 days',140]].map(([v,l,c],i)=>`<label><input type="radio" name="zone" value="${v}" ${i?'':'checked'}><span>${l}</span><b>৳${c}</b></label>`).join('')}</fieldset>`;
+  const zone=`<fieldset class="ship"><legend>Delivery speed</legend>${[['standard','Standard, 5–7 days',fee('standard')],['fast','Fast, 2–3 days',fee('fast')]].map(([v,l,c],i)=>`<label><input type="radio" name="zone" value="${v}" ${i?'':'checked'}><span>${l}</span><b>৳${c}</b></label>`).join('')}</fieldset>`;
   el.innerHTML=`<h2>Checkout</h2><div class="two"><form id="order" class="box"><div class="step1">${field('name','Full name',s.name||user.displayName)}${field('phone','Phone number',s.phone,'required type="tel" pattern="01[0-9]{9}" placeholder="01XXXXXXXXX"')}${field('district','District',s.district)}${field('area','Area',s.area)}${field('address','Full delivery address',s.address)}${zone}${field('note','Additional instructions','','')}<div class="sel"><div class="selhead">${ICON.card}<b>Select Payment Method</b></div><div id="method"></div><button class="confirm">${ICON.cart}<i></i><span>Confirm Order</span><span>→</span></button></div></div><div id="paybox"></div></form><div>${a.map(l=>`<div class="row box">${pic(l.p.images?.[0])}<span class="grow">${esc(l.p.title)}${l.size?' ['+esc(l.size)+']':''} × ${l.qty} at ${tk(l.p.price)}</span></div>`).join('')}<div class="box" id="totals"></div></div></div>`;payBox();totals()}
  else if(page==='account')el.innerHTML=account(arg);
  else if(page==='orders')el.innerHTML='<h2>My orders</h2>'+(arg?'<p class="box">🎉 Order placed. We will confirm it soon.</p>':'')+(myOrders().map(([i,v])=>orderBox(i,v)).join('')||'<p>No orders yet.</p>');
@@ -458,7 +458,7 @@ function admin(el,editId){
  if(tab==='categories'){const c=C[editId]||{visible:true};h+=`<p><button class="alt" data-a="popular">+ Add popular categories</button></p><form id="cat" class="box" data-id="${editId||''}"><h3>${editId?'Edit':'Add your own'} category</h3>${field('name','Category name',c.name)}<label>Picture (optional)${imageInput('file')}</label>${checks({visible:'Visible'},c)}<button>Save category</button></form>${list(C).map(([id,x])=>`<div class="row box"><span class="grow">${esc(x.name)}${x.visible?'':' (hidden)'}</span><button data-a="editC" data-id="${id}">Edit</button>${del('delC',id)}</div>`).join('')}`}
  if(tab==='logos')h+=logoPanel();
  if(tab==='payments'){const v=Object.keys(pay).length?pay:{cod:true};h+=`<form id="pay" class="box">${checks(methods,v)}<label>Payment type for bKash and Nagad (all products)<select name="payType"><option value="cashout">Cash Out (agent number)</option><option value="send" ${v.payType==='send'?'selected':''}>Send Money (personal number)</option></select></label>${field('bkashNo','bKash number',v.bkashNo,'')}${field('nagadNo','Nagad number',v.nagadNo,'')}<label>bKash logo (optional)${imageInput('bkashLogoFile')}</label><label>Nagad logo (optional)${imageInput('nagadLogoFile')}</label><textarea name="note" placeholder="Payment instructions">${esc(v.note)}</textarea><button>Save payment settings</button></form>`}
- if(tab==='settings')h+=`<form id="settings" class="box">${field('name','Store name',store.name,'')}<label>Logo${imageInput('logoFile')}</label><label>Banner (upload a new one)${imageInput('bannerFile')}</label>${field('banner','Or banner file name / link',store.banner?.startsWith('db:')?'':store.banner,`placeholder="${esc(BANNER)}"`)}${field('city','Your city (for delivery zones)',store.city,'placeholder="Dhaka"')}${field('fee','Delivery charge inside city (৳)',store.fee||0,'type="number" min="0" required')}${field('feeOutside','Delivery charge outside city (৳, empty = same everywhere)',store.feeOutside,'type="number" min="0"')}${field('gifts','Free gift items, separated by commas',store.gifts,'')}${[['announcement','Top announcement'],['phone','Phone'],['whatsapp','WhatsApp number'],['email','Email'],['address','Address'],['facebook','Facebook link'],['instagram','Instagram link']].map(([k,l])=>field(k,l,store[k],'')).join('')}${list(info).map(([k,l])=>`<label>${l}<textarea name="${k}" rows="3">${esc(store[k])}</textarea></label>`).join('')}<button>Save settings</button></form>`;
+ if(tab==='settings')h+=`<form id="settings" class="box">${field('name','Store name',store.name,'')}<label>Logo${imageInput('logoFile')}</label><label>Banner (upload a new one)${imageInput('bannerFile')}</label>${field('banner','Or banner file name / link',store.banner?.startsWith('db:')?'':store.banner,`placeholder="${esc(BANNER)}"`)}${field('city','Your city (for delivery zones)',store.city,'placeholder="Dhaka"')}${field('fee','Delivery charge inside city (৳)',store.fee||0,'type="number" min="0" required')}${field('feeOutside','Delivery charge outside city (৳, empty = same everywhere)',store.feeOutside,'type="number" min="0"')}${field('feeStd','Standard delivery (৳)',store.feeStd||90,'type="number" min="0"')}${field('feeFast','Fast delivery (৳)',store.feeFast||140,'type="number" min="0"')}${field('gifts','Free gift items, separated by commas',store.gifts,'')}${[['announcement','Top announcement'],['phone','Phone'],['whatsapp','WhatsApp number'],['email','Email'],['address','Address'],['facebook','Facebook link'],['instagram','Instagram link']].map(([k,l])=>field(k,l,store[k],'')).join('')}${list(info).map(([k,l])=>`<label>${l}<textarea name="${k}" rows="3">${esc(store[k])}</textarea></label>`).join('')}<button>Save settings</button></form>`;
  el.innerHTML=`<div class="adm"><aside class="side"><h3>Admin panel</h3>${list(names).map(([t,l])=>`<button class="${t===tab?'on':''}" data-a="tab" data-id="${t}">${l}${t==='orders'&&pending?' ('+pending+')':''}</button>`).join('')}<a href="#">🛍 View shop</a><button data-a="logout">↩ Log out</button></aside><section><h2 style="margin-top:0">${names[tab]}</h2>${h}</section></div>`}
 
 async function setStatus(id,status){const o=await get('orders/'+id),take=!['Pending','Cancelled'].includes(status);
@@ -1267,5 +1267,63 @@ new MutationObserver(add).observe(app,{childList:true});add()})();
 html body #scanbtn,html body:not(.admin) #scanban button{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:#4f513a;border:1px solid #c9b27c;color:#fff;border-radius:99px;letter-spacing:.02em;font-weight:600;box-shadow:0 8px 22px rgba(47,42,34,.25)}
 html body.admin #scanbtn{display:none}
 </style>
+<!-- Baddie's Cart add-on: icons, buttons, affiliate. Paste just above the LAST </body> -->
+<style>
+svg.ic2{width:18px;height:18px;flex:none;vertical-align:-3px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.menu i svg.ic2{margin:0}
+html body button,html body .btn{min-height:40px;font-weight:600}
+html body button:focus-visible,html body a:focus-visible{outline:2px solid #66664a;outline-offset:2px}
+#aff{width:min(560px,calc(100% - 24px));max-height:88vh;border-radius:16px;padding:18px}
+#affbtn{position:fixed;right:16px;bottom:20px;z-index:8;display:none}body.admin #affbtn{display:block}
+</style>
+<script type="module">
+const P={chart:'M4 20V10M10 20V4M16 20v-7M22 20H2',box:'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',users:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 010 7M18 15c2 1 4 3 4 6',chat:'M4 5h16v11H9l-5 4z',doc:'M6 3h9l4 4v14H6zM9 12h7M9 16h7',tag:'M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01',folder:'M3 6h6l2 3h10v10H3z',image:'M3 5h18v14H3zM3 16l5-5 5 5 3-3 5 5',card:'M2 6h20v12H2zM2 10h20',gear:'M12 9a3 3 0 100 6 3 3 0 000-6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',shop:'M5 8h14l-1 13H6zM9 8V6a3 3 0 016 0v2',out:'M10 4H4v16h6M15 8l4 4-4 4M19 12H9',back:'M9 7L4 12l5 5M4 12h11a5 5 0 010 10',alert:'M12 3l10 18H2zM12 10v5M12 18h.01',phone:'M5 3h4l2 5-3 2c1 3 3 5 6 6l2-3 5 2v4c-9 2-18-7-16-16',info:'M12 3a9 9 0 100 18 9 9 0 000-18M12 11v6M12 7h.01',lock:'M5 11h14v10H5zM8 11V7a4 4 0 018 0v4',plus:'M12 5v14M5 12h14',link:'M10 14l4-4M9 7l2-2a4 4 0 016 6l-2 2M15 17l-2 2a4 4 0 01-6-6l2-2'};
+const svg=n=>{const t=document.createElement('template');t.innerHTML=`<svg class="ic2" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;return t.content.firstChild};
+const E={'📊':'chart','📦':'box','👥':'users','💬':'chat','📝':'doc','🏷':'tag','🗂':'folder','🖼':'image','💳':'card','⚙':'gear','🛍':'shop','↩':'back','🔒':'lock','⚠':'alert','🎁':'tag','✅':'','✔':'','🎉':'','⬇':'','🖨':'doc','⭐':'','💡':'','☀':'','🌙':'','📅':''};
+const M={'↩':'back','!':'alert','☎':'phone','i':'info','⟲':'back','🔒':'lock','+':'plus','⎋':'out'};
+const re=new RegExp('^\\s*('+Object.keys(E).join('|')+')\\uFE0F?\\s*','u');
+function icons(){
+ document.querySelectorAll('.menu i').forEach(i=>{const n=M[i.textContent.trim()];if(n)i.replaceChildren(svg(n))});
+ const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),a=[];let t;while(t=w.nextNode())if(re.test(t.data)&&!t.parentElement.closest('option,textarea,script,style,.msg,article h3'))a.push(t);
+ for(const x of a){const k=x.data.match(re)[1];x.data=x.data.replace(re,'');if(E[k])x.before(svg(E[k]))}}
+
+/* ---------- affiliate ---------- */
+const RATE=5,WAIT=14*864e5,ADMIN='admin@baddiescart.com',V='https://www.gstatic.com/firebasejs/13.5.1/firebase-';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),list=o=>Object.entries(o||{});
+const q=new URLSearchParams(location.search).get('ref');
+if(q&&/^\w{20,40}$/.test(q))localStorage.bc_ref=JSON.stringify([q,Date.now()]);
+const dlg=document.createElement('dialog');dlg.id='aff';
+const ab=document.createElement('button');ab.id='affbtn';ab.textContent='Affiliates';document.body.append(dlg,ab);
+const [core,A,D]=await Promise.all(['app','auth','database'].map(n=>import(V+n+'.js')));
+while(!core.getApps().length)await new Promise(r=>setTimeout(r,200));
+const auth=A.getAuth(core.getApp()),db=D.getDatabase(core.getApp()),R=p=>D.ref(db,p),get=async p=>(await D.get(R(p))).val(),set=(p,v)=>D.set(R(p),v);
+const shell=h=>{dlg.innerHTML=h+'<p><button type="button" class="alt" data-x="close">Close</button></p>';if(!dlg.open)dlg.showModal()};
+async function mine(){const u=auth.currentUser;if(!u)return;const a=await get('affiliates/'+u.uid);
+ if(!a)return shell(`<h2>Become an affiliate</h2><p>Earn ${RATE}% on delivered orders from your link.</p><input id="affno" placeholder="bKash number 01XXXXXXXXX"> <button type="button" data-x="apply">Apply</button>`);
+ if(a.status!=='approved')return shell(`<h2>Affiliate</h2><p>Status: ${esc(a.status)}</p>`);
+ const e=Object.values(await get('affiliateEarnings/'+u.uid)||{}),sum=s=>e.filter(x=>x.status===s).reduce((t,x)=>t+x.amount,0),link=location.origin+location.pathname+'?ref='+u.uid;
+ shell(`<h2>Affiliate dashboard</h2><p style="overflow-wrap:anywhere">${esc(link)}</p><button type="button" data-x="copy" data-v="${esc(link)}">Copy link</button><p>Orders: ${e.length}<br>Waiting: ৳${sum('waiting')}<br>Ready to pay: ৳${sum('ready')}<br>Paid: ৳${sum('paid')}</p>`)}
+async function admin(){const [a,refs,orders]=await Promise.all(['affiliates','orderRefs','orders'].map(get));const rows=[];
+ for(const [id,r] of list(refs)){const o=orders?.[id];if(!o||a?.[r.ref]?.status!=='approved'||r.ref===o.uid)continue;
+  const amount=Math.max(0,Math.round((Object.values(o.items||{}).reduce((t,i)=>t+i.price*i.qty,0)-(o.discount||0))*RATE/100));
+  const status=r.paid?'paid':o.status!=='Delivered'?(o.status==='Cancelled'?'cancelled':'waiting'):Date.now()-o.created>WAIT?'ready':'waiting';
+  const val={amount:r.paid||amount,status};await set(`affiliateEarnings/${r.ref}/${id}`,val);rows.push([id,r.ref,val])}
+ shell('<h2>Applications</h2>'+(list(a).map(([u,x])=>`<div class="box">${esc(x.name)}, ${esc(x.number)} (${esc(x.status)})<br><button type="button" data-x="approved" data-v="${esc(u)}">Approve</button> <button type="button" class="alt" data-x="rejected" data-v="${esc(u)}">Reject</button></div>`).join('')||'<p>None.</p>')
+ +'<h2>Commissions</h2>'+(rows.map(([id,u,v])=>`<div class="box">${esc(a[u].name)}, ${esc(a[u].number)}<br>Order ${esc(id)}: ৳${+v.amount} (${v.status}) ${v.status==='ready'?`<button type="button" data-x="paid" data-v="${esc(id)}" data-n="${+v.amount}">Mark paid</button>`:''}</div>`).join('')||'<p>None.</p>'))}
+async function track(){const u=auth.currentUser;let r;try{r=JSON.parse(localStorage.bc_ref)}catch{return}
+ if(!u||r[0]===u.uid||Date.now()-r[1]>30*864e5)return;
+ const o=(await D.get(D.query(R('orders'),D.orderByChild('uid'),D.equalTo(u.uid)))).val();
+ const last=list(o).sort((a,b)=>b[1].created-a[1].created)[0];
+ if(last&&Date.now()-last[1].created<6e5)await set('orderRefs/'+last[0],{ref:r[0],uid:u.uid})}
+const safe=f=>f().catch(e=>{console.error(e);document.getElementById('toast').textContent='Affiliate error: publish the new database rules'});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const {x,v,n}=b.dataset,u=auth.currentUser;
+ if(x==='close')dlg.close();else if(x==='open')safe(mine);else if(x==='copy')navigator.clipboard.writeText(v).then(()=>b.textContent='Copied');
+ else if(x==='apply'){const number=document.getElementById('affno').value.trim();if(/^01\d{9}$/.test(number))safe(async()=>{await set('affiliates/'+u.uid,{name:u.displayName||u.email,number,status:'pending'});await mine()})}
+ else safe(async()=>{if(x==='paid')await set(`orderRefs/${v}/paid`,+n);else await set(`affiliates/${v}/status`,x);await admin()})});
+ab.onclick=()=>{if(auth.currentUser?.email===ADMIN)safe(admin)};
+addEventListener('hashchange',()=>{if(dlg.open)dlg.close();if(location.hash==='#orders/done')safe(track)});
+const seen=new MutationObserver(()=>{const m=document.querySelector('.menu');if(m&&!m.querySelector('[data-x=open]')){const b=document.createElement('button');b.dataset.x='open';b.innerHTML='<i></i><span>Affiliate</span>';b.firstChild.append(svg('link'));m.append(b)}icons()});
+seen.observe(document.body,{childList:true,subtree:true,characterData:true});icons();
+</script>
 </body>
 </html>
