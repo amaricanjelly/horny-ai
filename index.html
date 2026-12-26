@@ -11,13 +11,13 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Baddie's Cart">
 <meta property="og:title" content="Baddie's Cart | Online shopping in Bangladesh">
-<meta property="og:description" content="Shop fashion, perfume, beauty, chocolate, gadgets and more.">
+<meta property="og:description" content="Shop fashion, perfume, beauty, chocolate and gadgets. Log in with Google to track your orders.">
 <meta property="og:url" content="https://amaricanjelly.github.io/horny-ai/">
 <meta property="og:image" content="https://amaricanjelly.github.io/horny-ai/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "OnlineStore", "name": "Baddie's Cart", "url": "https://amaricanjelly.github.io/horny-ai/", "logo": "https://amaricanjelly.github.io/horny-ai/logo.png"}, {"@type": "WebSite", "name": "Baddie's Cart", "url": "https://amaricanjelly.github.io/horny-ai/"}]}</script>
 
-<meta name="description" content="Shop fashion, perfume, beauty, chocolate, gadgets and more at Baddie's Cart.">
+<meta name="description" content="Shop fashion, perfume, beauty, chocolate and gadgets. Log in with Google to track your orders.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://horny-code-default-rtdb.firebaseio.com">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js">
@@ -158,6 +158,7 @@ form .opt input[type=radio]{width:18px;height:18px;margin:0;padding:0;accent-col
   <a class="logo" href="#" id="logo">Baddie's Cart</a>
   <input id="q" type="search" placeholder="Search products" aria-label="Search products">
   <div class="links"><a href="#wish">Wishlist <b id="wc"></b></a><a href="#cart">Cart <b id="cc"></b></a><a href="#orders">Track order</a><a href="#account">Account</a></div>
+  <button type="button" id="lg" data-a="lg">Login</button>
   <div id="cats"></div>
  </nav>
 </header>
@@ -305,6 +306,7 @@ function totals(){const el=$('#totals');if(!el)return;const t=subtotal(),k=perk(
 const field=(n,l,v='',x='required')=>`<label>${l}<br><input name="${n}" value="${esc(v)}" ${x}></label>`;
 
 function chrome(){
+ $('#lg').textContent=user?'Account':'Login';
  $('#cats').innerHTML='<a href="#">All</a>'+usedCats().map(([id,c])=>`<a href="#c/${id}">${esc(c.name)}</a>`).join('');
  $('#cc').textContent=lines().reduce((t,l)=>t+l.qty,0)||'';$('#wc').textContent=Object.keys(wish).length||'';
  $('#ann').textContent=store.announcement||"Shopping for everyone, Bangladesh";
@@ -473,7 +475,8 @@ const openAdmin=()=>{if(!location.hash.startsWith('#admin'))location.hash='admin
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(!D)return toast('Still loading, one moment');const {a,id,n}=b.dataset,qty=Math.floor(+$('#qty')?.value||1);
  // key = "productId" or "productId|size"
  const put=(key,q)=>{const pid=key.split('|')[0],max=(P[pid]?.stock||0)-(inCart(pid)-(cart[key]||0));if(q>max)toast('Only '+(P[pid]?.stock||0)+' in stock');return set(`cart/${user.uid}/${key}`,Math.max(Math.min(q,max),0)||null)};
- if(a==='login')need(render);
+ if(a==='lg'){if(user)location.hash='account';else need(render)}
+ else if(a==='login')need(render);
  else if(a==='support')need(()=>{sup.show();paintChat()});
  else if(a==='supClose')sup.close();
  else if(a==='reply')run(async()=>{const t=b.closest('.box').querySelector('textarea'),text=t.value.trim();if(!text)return;await set(`support/${id}/${newKey('support')}`,{from:'team',text,created:D.serverTimestamp()});t.value='';await render()});
@@ -764,6 +767,7 @@ Cash Out -এ ক্লিক করুন।|Tap Cash Out.
 টাকার পরিমাণঃ|Amount:
 ক্যাশ আউট করে ট্রানজ্যাকশন আইডি কপি করুন।|After cash out, copy the Transaction ID.
 ট্রানজ্যাকশন আইডি লিখে ভেরিফাই চাপুন।|Enter the Transaction ID and tap Verify.
+Login|লগইন
 ভেরিফাই|Verify
 Tap Send Money.|Send Money -এ ক্লিক করুন।
 Send money to this number.|এই নম্বরে সেন্ড মানি করুন।
@@ -900,5 +904,6 @@ body:not(.admin) .catgrid{justify-content:center;flex-wrap:wrap;overflow:visible
 body.admin #supbtn,body.admin #sup{display:none}
 @media(max-width:760px){#supbtn{bottom:80px}#sup{bottom:132px}#wa{bottom:134px}}
 </style>
+<style>:where(body:not(.admin)) #lg{padding:8px 18px}@media(max-width:600px){nav #lg{margin-left:auto}nav #q{order:1;flex-basis:100%}nav #cats{order:3}}</style>
 </body>
 </html>
