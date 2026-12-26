@@ -174,7 +174,7 @@ const R=p=>D.ref(db,p),get=async p=>(await D.get(R(p))).val(),set=(p,v)=>D.set(R
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),tk=n=>'৳'+Number(n||0).toLocaleString('en-BD'),list=o=>Object.entries(o||{});
 const when=t=>t?new Date(t).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'-';
 
-let P={},C={},pay={},store={},cart={},wish={},orders={},users={},reviews={},reports={},user=null,isAdmin=false,subs=[],tab='overview',ofilter='All',orderId=null,pics=[],loaded=false,editing=null,sort='new';
+let support={},P={},C={},pay={},store={},cart={},wish={},orders={},users={},reviews={},reports={},user=null,isAdmin=false,subs=[],tab='overview',ofilter='All',orderId=null,pics=[],loaded=false,editing=null,sort='new';
 const toast=m=>{$('#toast').textContent=m;clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').textContent='',5000)};
 const errors={'auth/invalid-credential':'Wrong password (or the admin account is not created in Firebase yet)','auth/wrong-password':'Wrong password','auth/user-not-found':'Create the admin account in Firebase Authentication first','auth/operation-not-allowed':'Turn on this sign-in method in Firebase Console','auth/unauthorized-domain':'Add this website domain in Firebase Authentication > Settings','auth/too-many-requests':'Too many tries. Wait a few minutes','PERMISSION_DENIED':'Permission denied: publish database.rules.json in Firebase'};
 const run=async fn=>{try{await fn()}catch(e){console.error(e);toast(errors[e.code]||'Could not complete that: '+(e.code||e.message))}};
@@ -234,14 +234,28 @@ const lines=()=>list(cart).map(([key,qty])=>{const [pid,size='']=key.split('|');
 const inCart=pid=>lines().filter(l=>l.pid===pid).reduce((t,l)=>t+l.qty,0);
 const sum=a=>a.reduce((t,l)=>t+l.price*l.qty,0);
 const subtotal=()=>sum(lines().map(l=>({price:l.p.price,qty:l.qty})));
-const total=o=>sum(Object.values(o.items||{}))+(o.delivery||0);
+const total=o=>sum(Object.values(o.items||{}))+(o.delivery||0)-(o.discount||0);
 const fee=z=>z==='fast'?140:90;
+const PRIZE={off10:'10% discount',gift:'Buy 2, get 1 free gift',ship:'Free delivery'};
+const reward=()=>{try{const r=localStorage.bc_reward;return PRIZE[r]?r:''}catch{return''}};
+function perk(zone){const r=user&&!myOrders().length?reward():'',qty=lines().reduce((t,l)=>t+l.qty,0),ok=r&&(r!=='gift'||qty>=2);
+ return {reward:ok?r:'',discount:ok&&r==='off10'?Math.round(subtotal()*.1):0,delivery:ok&&r==='ship'?0:fee(zone),note:!r?'':ok?'🎁 '+PRIZE[r]+' applied':'Add 1 more item to get your free gift'}}
+const pickGift=()=>{const g=String(store.gifts||'').split(',').map(x=>x.trim()).filter(Boolean);return g.length?g[Math.floor(Math.random()*g.length)]:'A surprise gift'};
+function scratchCard(){if(reward()||isAdmin||(user&&myOrders().length)||document.getElementById('scr')||!/^#?$/.test(location.hash))return;
+ const keys=Object.keys(PRIZE),r=keys[Math.floor(Math.random()*keys.length)],d=document.createElement('dialog');d.id='scr';
+ d.innerHTML=`<h2>Welcome! Scratch your gift</h2><div class="scbox"><b>${PRIZE[r]}</b><canvas width="280" height="140"></canvas></div><p>Valid on your first order.</p><button type="button">Close</button>`;
+ document.body.append(d);d.showModal();
+ const c=d.querySelector('canvas'),g=c.getContext('2d');g.fillStyle='#a8834a';g.fillRect(0,0,280,140);g.fillStyle='#fff';g.font='600 18px sans-serif';g.textAlign='center';g.fillText('Scratch here',140,76);g.globalCompositeOperation='destination-out';
+ let down=false,moves=0;const rub=e=>{if(!down)return;const b=c.getBoundingClientRect();g.beginPath();g.arc((e.clientX-b.left)*280/b.width,(e.clientY-b.top)*140/b.height,22,0,7);g.fill();
+  if(++moves===25){c.style.opacity=0;try{localStorage.bc_reward=r}catch{}d.querySelector('p').textContent='You won: '+PRIZE[r]+'. It applies at checkout on your first order.'}};
+ c.onpointerdown=e=>{down=true;c.setPointerCapture(e.pointerId);rub(e)};c.onpointermove=rub;c.onpointerup=()=>down=false;
+ d.querySelector('button').onclick=()=>d.remove();d.onclose=()=>d.remove()}
 
 function orderBox(id,o,forAdmin){
  const items=list(o.items).map(([k,i])=>{const now=P[i.pid||k]?.price;return `${esc(i.title)}${i.size?' ['+esc(i.size)+']':''} × ${+i.qty} (${tk(i.price)})${forAdmin&&o.status==='Pending'&&now!==undefined&&now!==i.price?` <span class="warn">⚠ current price ${tk(now)}</span>`:''}`}).join('<br>');
  const wa=/^01\d{9}$/.test(o.phone)?` · <a href="https://wa.me/88${o.phone}" target="_blank" rel="noopener">WhatsApp</a>`:'';
  return `<div class="box"><div class="row"><b class="grow">Order ${esc(id)}</b><span class="tag">${esc(o.status)}</span></div><small>${when(o.created)}</small>
- <p>${items}<br>Delivery ${tk(o.delivery)}${o.delivery==140?' (Fast, 2–3 days)':o.delivery==90?' (Standard, 5–7 days)':''}<br><b>Total ${tk(total(o))}</b></p>
+ <p>${items}<br>Delivery ${tk(o.delivery)}${o.delivery==140?' (Fast, 2–3 days)':o.delivery==90?' (Standard, 5–7 days)':''}${o.discount?'<br>Discount −'+tk(o.discount):''}${o.reward?'<br>🎁 Reward: '+esc(PRIZE[o.reward]||o.reward):''}${o.gift?'<br><b>Your free gift: '+esc(o.gift)+'</b>':''}${forAdmin&&o.reward&&(list(orders).some(([x,y])=>x!==id&&y.uid===o.uid&&y.created<o.created)||(o.discount||0)>Math.round(sum(Object.values(o.items||{}))*.1))?' <span class="warn">⚠ check this reward</span>':''}<br><b>Total ${tk(total(o))}</b></p>
  <p>${methods[o.method]||esc(o.method)}, payment: ${esc(o.payStatus)}${o.trx?', TrxID '+esc(o.trx):''}${forAdmin&&o.trx&&list(orders).some(([x,y])=>x!==id&&y.trx===o.trx)?' <span class="warn">⚠ same TrxID in another order</span>':''}${!forAdmin&&pay[o.method+'No']&&o.payStatus==='Pending'?', pay to '+esc(pay[o.method+'No']):''}</p>
  <p>${esc(o.name)}, <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>${forAdmin?wa+'<br>'+esc(o.email):''}<br>${esc(o.address)}, ${esc(o.area)}, ${esc(o.district)}${o.note?'<br>Note: '+esc(o.note):''}</p>
  ${!forAdmin&&o.status==='Confirmed'?'<p><b>✅ Your order is confirmed.</b></p>':''}
@@ -265,16 +279,16 @@ function payBox(){const m=$('#method');if(!m)return;const on=Object.keys(brand).
  if(cur!==picked||!cur||cur==='cod')paying=false;
  $('#order').classList.toggle('paying',paying);
  if(!paying){$('#paybox').innerHTML='';return}
- const n=subtotal()+fee($('[name=zone]:checked')?.value),b=brand[cur],num=esc(pay[cur+'No']),app=b.word;
- $('#paybox').innerHTML=`<div class="gate" style="--b:${b.color}"><button type="button" class="back" data-a="back">← পেছনে</button>
+ const k=perk($('[name=zone]:checked')?.value),n=subtotal()-k.discount+k.delivery,b=brand[cur],num=esc(pay[cur+'No']),app=b.word;
+ $('#paybox').innerHTML=`<div class="gate" style="--b:${b.color}"><button type="button" class="back" data-a="back">← Back</button>
  <div class="card head">${mark(cur)}</div>
  <div class="wallet"><div class="card"><span class="dot">${mark(cur)}</span><b>Wallet</b></div><div class="card amt">৳ ${n}</div></div>
- <div class="card sum">${lines().map(l=>`<div><span>${esc(l.p.title)}${l.size?' ['+esc(l.size)+']':''} (${tk(l.p.price)} × ${l.qty})</span><b>${tk(l.p.price*l.qty)}</b></div>`).join('')}<div><span>ডেলিভারি চার্জ</span><b>${tk(n-subtotal())}</b></div><div><b>মোট</b><b>${tk(n)}</b></div></div>
- <div class="panel"><label for="trx">ট্রানজেকশন আইডি দিন</label><p id="trxerr" role="alert" hidden>আপনার ট্রানজেকশন আইডিটি সঠিক নয়। আবার চেক করে দিন।</p><input id="trx" name="trx" placeholder="ট্রানজেকশন আইডি দিন" value="${esc(keep)}" autocomplete="off" autocapitalize="characters" spellcheck="false">
- <ul><li>${b.dial} ডায়াল করে আপনার ${app} মোবাইল মেনুতে যান অথবা ${app} অ্যাপ খুলুন।</li><li>Cash Out -এ ক্লিক করুন।</li><li>এই এজেন্ট নম্বরে ক্যাশ আউট করুন। <em>${num}</em> <button type="button" class="copy" data-a="copy" data-id="${num}">⧉ কপি</button></li><li>টাকার পরিমাণঃ <em>${n}</em></li><li>নিশ্চিত করতে ${app} অ্যাপ বা মেনুতে আপনার PIN দিন। এই ওয়েবসাইটে PIN লিখবেন না।</li><li>ক্যাশ আউট করে ট্রানজ্যাকশন আইডি কপি করুন।</li><li>ট্রানজ্যাকশন আইডি লিখে ভেরিফাই চাপুন।</li>${pay.note?`<li>${esc(pay.note)}</li>`:''}</ul></div>
- <button class="verify">ভেরিফাই</button></div>`;
+ <div class="card sum">${lines().map(l=>`<div><span>${esc(l.p.title)}${l.size?' ['+esc(l.size)+']':''} (${tk(l.p.price)} × ${l.qty})</span><b>${tk(l.p.price*l.qty)}</b></div>`).join('')}<div><span>Delivery charge</span><b>${tk(k.delivery)}</b></div>${k.discount?`<div><span>Discount</span><b>−${tk(k.discount)}</b></div>`:''}<div><b>Total</b><b>${tk(n)}</b></div></div>
+ <div class="panel"><label for="trx">Enter Transaction ID</label><p id="trxerr" role="alert" hidden>Your Transaction ID is not valid. Please check it.</p><input id="trx" name="trx" placeholder="Transaction ID" value="${esc(keep)}" autocomplete="off" autocapitalize="characters" spellcheck="false">
+ <ul><li>Dial ${b.dial} for the ${app} mobile menu, or open the ${app} app.</li><li>Tap Cash Out.</li><li>Cash out to this agent number. <em>${num}</em> <button type="button" class="copy" data-a="copy" data-id="${num}">⧉ Copy</button></li><li>Amount: <em>${n}</em></li><li>Enter your PIN in the ${app} app or menu to confirm. Never type your PIN on this website.</li><li>After cash out, copy the Transaction ID.</li><li>Enter the Transaction ID and tap Verify.</li>${pay.note?`<li>${esc(pay.note)}</li>`:''}</ul></div>
+ <button class="verify">Verify</button></div>`;
  if(focus)$('#trx').focus()}
-function totals(){const el=$('#totals');if(!el)return;const t=subtotal(),d=fee($('[name=zone]:checked')?.value);el.innerHTML=`Subtotal ${tk(t)}<br>Delivery ${tk(d)}<h3>Total ${tk(t+d)}</h3>`;payBox()}
+function totals(){const el=$('#totals');if(!el)return;const t=subtotal(),k=perk($('[name=zone]:checked')?.value);el.innerHTML=`Subtotal ${tk(t)}<br>Delivery ${tk(k.delivery)}${k.discount?'<br>Discount −'+tk(k.discount):''}${k.note?'<br><b>'+k.note+'</b>':''}<h3>Total ${tk(t-k.discount+k.delivery)}</h3>`;payBox()}
 const field=(n,l,v='',x='required')=>`<label>${l}<br><input name="${n}" value="${esc(v)}" ${x}></label>`;
 
 function chrome(){
@@ -299,7 +313,7 @@ async function render(){
  if(q){el.innerHTML='<h2>Search results</h2>'+sortBox()+grid(sorted(live().filter(([,p])=>(p.title+' '+p.desc+' '+C[p.cat]?.name).toLowerCase().includes(q))),'Nothing matches that search.')}
  else if(page==='p'&&P[arg]?.visible){const p=P[arg],sz=sizesOf(p);let seen=[];try{seen=[arg,...JSON.parse(localStorage.seen||'[]').filter(i=>i!==arg)].slice(0,6);localStorage.seen=JSON.stringify(seen)}catch{}
   const keepSize=$('#size')?.value,keepQty=$('#qty')?.value||1;
-  el.innerHTML=`<div class="two"><div>${pic(p.images?.[0],'ph banner',p.title).replace('<img','<img id="main"')}<div class="thumbs">${(p.images||[]).map(u=>pic(u,'','View image').replace('<img','<img data-a="img"')).join('')}</div></div><div><span class="tag">${esc(C[p.cat]?.name)}</span><h1>${esc(p.title)}</h1><h2 class="price">${tk(p.price)} ${p.prev>p.price?`<s>${tk(p.prev)}</s>`:''}</h2><p>${p.stock>0?p.stock+' in stock':'Out of stock'}</p>${sz.length?`<p><select id="size" aria-label="Size or option"><option value="">Select size / option</option>${sz.map(s=>`<option ${s===keepSize?'selected':''}>${esc(s)}</option>`).join('')}</select></p>`:''}<div class="row"><input id="qty" type="number" min="1" max="${+p.stock}" value="${esc(keepQty)}" aria-label="Quantity" style="width:90px">${['add','buy'].map(a=>`<button data-a="${a}" data-id="${arg}" ${p.stock>0?'':'disabled'}>${a==='add'?'Add to cart':'Buy now'}</button>`).join('')}<button class="alt" data-a="wish" data-id="${arg}">${wish[arg]?'♥ Saved':'♡ Wishlist'}</button></div><pre>${esc(p.desc)}</pre><p>Payment: ${allowed([p]).map(k=>methods[k]).join(', ')}<br><a href="#info/delivery">Delivery information</a> · <a href="#info/returns">Return policy</a></p></div></div><h2 class="sec">Related products</h2>${grid(live().filter(([id,x])=>x.cat===p.cat&&id!==arg).slice(0,4),'No related products yet.')}${reviewList(arg)}`}
+  el.innerHTML=`<div class="two"><div>${pic(p.images?.[0],'ph banner',p.title).replace('<img','<img id="main"')}<div class="thumbs">${(p.images||[]).map(u=>pic(u,'','View image').replace('<img','<img data-a="img"')).join('')}</div></div><div><span class="tag">${esc(C[p.cat]?.name)}</span><h1>${esc(p.title)}</h1><h2 class="price">${tk(p.price)} ${p.prev>p.price?`<s>${tk(p.prev)}</s>`:''}</h2><p>${p.stock>0?p.stock+' in stock':'Out of stock'}</p>${sz.length?`<p><select id="size" aria-label="Size or option"><option value="">Select size / option</option>${sz.map(s=>`<option ${s===keepSize?'selected':''}>${esc(s)}</option>`).join('')}</select></p>`:''}<div class="row"><input id="qty" type="number" min="1" max="${+p.stock}" value="${esc(keepQty)}" aria-label="Quantity" style="width:90px">${['add','buy'].map(a=>`<button data-a="${a}" data-id="${arg}" ${p.stock>0?'':'disabled'}>${a==='add'?'Add to cart':'Buy now'}</button>`).join('')}<button class="alt" data-a="wish" data-id="${arg}">${wish[arg]?'♥ Saved':'♡ Wishlist'}</button></div><pre>${esc(p.desc)}</pre><p>Payment: ${allowed([p]).map(k=>methods[k]).join(', ')}<br><a href="#info/delivery">Delivery information</a> · <a href="#info/returns">Return policy</a></p></div></div><h2 class="sec">Related products</h2>${grid(live().filter(([id,x])=>x.cat===p.cat&&id!==arg).slice(0,4),'No related products yet.')}${reviewList(arg)}${user?(reviews[arg]?.[user.uid]?'':'<h3>Write a review</h3>'+reviewForm(arg)):'<p style="text-align:center"><button data-a="login">Sign in to write a review</button></p>'}`}
  else if(page==='c')el.innerHTML=`<h2 class="sec">${esc(C[arg]?.name)}</h2>`+sortBox()+grid(sorted(live().filter(([,p])=>p.cat===arg)));
  else if(page==='wish')el.innerHTML='<h2>Wishlist</h2>'+grid(live().filter(([id])=>wish[id]),'Tap ♡ on a product to save it.');
  else if(page==='cart'){const a=lines();el.innerHTML='<h2>Your cart</h2>'+(a.map(l=>`<div class="row box">${pic(l.p.images?.[0])}<div class="grow">${esc(l.p.title)}${l.size?' ['+esc(l.size)+']':''}<br>${tk(l.p.price)} × ${l.qty} = <b>${tk(l.p.price*l.qty)}</b>${inCart(l.pid)>l.p.stock?'<br><span class="warn">Only '+(+l.p.stock)+' left</span>':''}</div>${[[-1,'−'],[1,'+']].map(([n,s])=>`<button class="alt" data-a="qty" data-id="${esc(l.key)}" data-n="${n}">${s}</button>`).join('')}<button class="alt" data-a="rm" data-id="${esc(l.key)}">Remove</button></div>`).join('')||'<p>Your cart is empty.</p>')+(a.length?`<h3>Subtotal ${tk(subtotal())}</h3><a class="btn" href="#checkout">Checkout</a>`:'')}
@@ -312,7 +326,7 @@ async function render(){
  else if(page==='info')el.innerHTML=`<h2>${info[arg]||''}</h2><pre class="box">${esc(store[arg]||DEF[arg]||'')}</pre>`+(arg==='contact'?['phone','whatsapp','email','address','facebook','instagram'].filter(k=>store[k]||CT[k]).map(k=>[k,store[k]||CT[k]]).map(([k,x])=>`<p>${k}: ${/^https:\/\//.test(x)?`<a href="${esc(x)}">${esc(x)}</a>`:esc(x)}</p>`).join(''):'');
  else{const a=live(),sec=(t,f)=>{const x=a.filter(f).slice(0,8);return x.length?`<h2 class="sec">${t}</h2>${grid(x)}`:''};let seen=[];try{seen=JSON.parse(localStorage.seen||'[]')}catch{}
   const cats=usedCats(),banner=store.banner||BANNER;
-  el.innerHTML='<h1 class="hh">Discover what you love</h1>'+(cats.length?`<h2 class="sec">Shop by category</h2><div class="catgrid">${cats.map(([id,c])=>`<a href="#c/${id}">${c.image?pic(c.image,'round',c.name):`<div class="round">${esc(c.name[0])}</div>`}<h3>${esc(c.name)}</h3></a>`).join('')}</div>`:'')+(a.length?`<h2 class="sec">Most in demand</h2>${grid([...a].sort((x,y)=>(!!y[1].best*3+!!y[1].trending*2+!!y[1].featured)-(!!x[1].best*3+!!x[1].trending*2+!!x[1].featured)).slice(0,8))}`:'')+slider(a)+`${a.length?sec('Featured',([,p])=>p.featured)+sec('Trending',([,p])=>p.trending)+sec('New arrivals',([,p])=>p.isNew)+sec('Best sellers',([,p])=>p.best)+sec('Special offers',([,p])=>p.prev>p.price)+sec('All products',()=>true)+sec('Recently viewed',([id])=>seen.includes(id)):'<h2 class="sec">Products</h2>'+grid([])}`}
+  el.innerHTML='<h1 class="hh">Discover what you love</h1>'+(a.length?`<h2 class="sec">Most in demand</h2>${grid([...a].sort((x,y)=>(!!y[1].best*3+!!y[1].trending*2+!!y[1].featured)-(!!x[1].best*3+!!x[1].trending*2+!!x[1].featured)).slice(0,8))}`:'')+slider(a)+(cats.length?`<h2 class="sec mid">Shop by category</h2><div class="catgrid">${cats.map(([id,c])=>`<a href="#c/${id}">${c.image?pic(c.image,'round',c.name):`<div class="round">${esc(c.name[0])}</div>`}<h3>${esc(c.name)}</h3></a>`).join('')}</div>`:'')+`${a.length?sec('Featured',([,p])=>p.featured)+sec('Trending',([,p])=>p.trending)+sec('New arrivals',([,p])=>p.isNew)+sec('Best sellers',([,p])=>p.best)+sec('Special offers',([,p])=>p.prev>p.price)+sec('All products',()=>true)+sec('Recently viewed',([id])=>seen.includes(id)):'<h2 class="sec">Products</h2>'+grid([])}`}
 }
 
 /* ---------- categories ---------- */
@@ -329,15 +343,17 @@ const catOptions=cur=>'<option value="">Choose category</option>'+list(C).map(([
 const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
 const myOrders=()=>list(orders).filter(([,o])=>o.uid===user.uid).sort((a,b)=>b[1].created-a[1].created);
 const toReview=()=>{const m=new Map();myOrders().filter(([,o])=>o.status==='Delivered').forEach(([oid,o])=>list(o.items).forEach(([key,i])=>{if(!reviews[i.pid]?.[user.uid])m.set(i.pid,{oid,key,title:i.title})}));return [...m]};
+const reviewForm=(pid,oid='',key='',title='')=>`<form class="box review" data-pid="${esc(pid)}" data-oid="${esc(oid)}" data-key="${esc(key)}">${title?`<b>${esc(title)}</b>`:''}<select name="rating" aria-label="Rating">${[5,4,3,2,1].map(n=>`<option value="${n}">${stars(n)}</option>`).join('')}</select><textarea name="text" rows="3" maxlength="500" placeholder="How was the product?" required></textarea><label>Photo (optional)<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label><button>Submit review</button></form>`;
+const revPhoto=r=>String(r.photo).startsWith('data:image/')?`<br><img src="${esc(r.photo)}" alt="Review photo" style="max-width:180px;border-radius:10px">`:'';
 function reviewList(pid){const a=list(reviews[pid]).sort((x,y)=>y[1].created-x[1].created);if(!a.length)return '<h2 class="sec">Reviews</h2><p style="text-align:center">No reviews yet.</p>';
- const avg=a.reduce((t,[,r])=>t+r.rating,0)/a.length;return `<h2 class="sec">Reviews</h2><p style="text-align:center">${avg.toFixed(1)} out of 5 (${a.length})</p>`+a.map(([,r])=>`<div class="box"><b>${esc(r.name)}</b> <span style="color:var(--gold)">${stars(+r.rating)}</span><br>${esc(r.text)}</div>`).join('')}
+ const avg=a.reduce((t,[,r])=>t+r.rating,0)/a.length;return `<h2 class="sec">Reviews</h2><p style="text-align:center">${avg.toFixed(1)} out of 5 (${a.length})</p>`+a.map(([,r])=>`<div class="box"><b>${esc(r.name)}</b> <span style="color:var(--gold)">${stars(+r.rating)}</span><br>${esc(r.text)}${revPhoto(r)}</div>`).join('')}
 function account(arg){const all=myOrders(),pick=f=>all.filter(([,o])=>f(o));
  const groups={topay:['To pay',pick(o=>o.payStatus==='Pending'&&o.status!=='Cancelled')],toreceive:['To receive',pick(o=>['Pending','Confirmed','Processing','Shipped'].includes(o.status))],received:['Received',pick(o=>o.status==='Delivered')]};
  const boxes=a=>a.map(([i,o])=>orderBox(i,o)).join('')||'<p>No orders here.</p>';
  const tile=(to,label,n)=>`<a class="stat" href="#${to}">${label}<b>${n}</b></a>`;
  let body='';
  if(groups[arg])body=`<h2>${groups[arg][0]}</h2>`+boxes(groups[arg][1]);
- else if(arg==='review')body='<h2>To review</h2>'+(toReview().map(([pid,r])=>`<form class="box review" data-pid="${esc(pid)}" data-oid="${esc(r.oid)}" data-key="${esc(r.key)}"><b>${esc(r.title)}</b><select name="rating" aria-label="Rating">${[5,4,3,2,1].map(n=>`<option value="${n}">${stars(n)}</option>`).join('')}</select><textarea name="text" rows="3" maxlength="500" placeholder="How was the product?" required></textarea><button>Submit review</button></form>`).join('')||'<p>Nothing to review. You can review a product after it is delivered.</p>');
+ else if(arg==='review')body='<h2>To review</h2>'+(toReview().map(([pid,r])=>reviewForm(pid,r.oid,r.key,r.title)).join('')||'<p>Nothing to review. You can review a product after it is delivered.</p>');
  else if(arg==='sell'&&canSell())body=prodForm(myEdit)+(myEdit?'<p><button class="alt" data-a="myNew">Cancel editing</button></p>':'')+`<h2>My products</h2><div id="mylist">${myList()}</div>`;
  else if(arg==='refund'){const opts=all.filter(([,o])=>o.status==='Delivered').flatMap(([i,o])=>list(o.items).map(([k,x])=>`<option value="${esc(i+'~'+k)}">${esc(x.title)} (${when(o.created)})</option>`)).join('');
   body='<h2>Refund request</h2>'+(opts?`<form id="refund" class="box"><label>Product<select name="item" required>${opts}</select></label><label>Photo of the product<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label><label>Send money to<select name="via"><option>bKash</option><option>Nagad</option><option>Bank account</option></select></label>${field('number','Number (for a bank, add bank and branch name)')}<label>Reason and details<textarea name="reason" rows="4" maxlength="800" required></textarea></label><button>Submit refund request</button></form>`:'<p>You can request a refund after a product is delivered.</p>')}
@@ -349,14 +365,14 @@ function account(arg){const all=myOrders(),pick=f=>all.filter(([,o])=>f(o));
  return `<div class="prof">${user.photoURL?`<img src="${esc(user.photoURL)}" alt="" referrerpolicy="no-referrer">`:`<i>${esc((user.displayName||user.email||'U')[0])}</i>`}<div><h2>${esc(user.displayName||'My account')}</h2>${esc(user.email)}</div></div><div class="menu">${[['account/refund','↩','Refund request'],['account/report','!','Report a problem'],['info/contact','☎','Contact'],['info/about','i','About'],['info/returns','⟲','Returns'],['info/privacy','🔒','Privacy'],...(canSell()?[['account/sell','+','Add product']]:[])].map(([h,c,l])=>`<a href="#${h}"><i>${c}</i><span>${l}</span></a>`).join('')}<button data-a="logout"><i>⎋</i><span>Log out</span></button></div><div class="stats">${tile('account','My orders',all.length)}${Object.entries(groups).map(([k,[l,a]])=>tile('account/'+k,l,a.length)).join('')}${tile('account/review','To review',toReview().length)}${tile('wish','Wishlist',Object.keys(wish).length)}</div>${body}`}
 const adminReports=()=>{const a=list(reports).flatMap(([uid,m])=>list(m).map(([id,r])=>[uid+'/'+id,r])).sort((x,y)=>y[1].created-x[1].created);
  const rv=list(reviews).flatMap(([pid,m])=>list(m).map(([uid,r])=>[pid+'/'+uid,pid,r])).sort((x,y)=>y[2].created-x[2].created);
- return `<h3>Customer reports</h3>`+(a.map(([k,r])=>`<div class="box"><div class="row"><b class="grow">${esc(r.subject)}</b><span class="tag">${esc(r.status)}</span></div><small>${esc(r.name)}, ${esc(r.email)} · ${when(r.created)}${r.orderId?' · Order '+esc(r.orderId):''}</small><p>${esc(r.message)}</p>${String(r.photo).startsWith('data:image/')?`<img src="${esc(r.photo)}" alt="Refund photo" style="max-width:260px">`:''}<textarea rows="2" style="width:100%" placeholder="Write a reply">${esc(r.reply)}</textarea><p><button data-a="resolve" data-id="${esc(k)}">Send reply and resolve</button></p></div>`).join('')||'<p>No reports.</p>')+`<h3>Product reviews</h3>`+(rv.map(([k,pid,r])=>`<div class="row box"><span class="grow"><b>${esc(P[pid]?.title||'Deleted product')}</b> ${stars(+r.rating)}<br>${esc(r.name)}: ${esc(r.text)}</span><button class="alt" data-a="delReview" data-id="${esc(k)}">Delete</button></div>`).join('')||'<p>No reviews.</p>')};
+ return `<h3>Customer reports</h3>`+(a.map(([k,r])=>`<div class="box"><div class="row"><b class="grow">${esc(r.subject)}</b><span class="tag">${esc(r.status)}</span></div><small>${esc(r.name)}, ${esc(r.email)} · ${when(r.created)}${r.orderId?' · Order '+esc(r.orderId):''}</small><p>${esc(r.message)}</p>${String(r.photo).startsWith('data:image/')?`<img src="${esc(r.photo)}" alt="Refund photo" style="max-width:260px">`:''}<textarea rows="2" style="width:100%" placeholder="Write a reply">${esc(r.reply)}</textarea><p><button data-a="resolve" data-id="${esc(k)}">Send reply and resolve</button></p></div>`).join('')||'<p>No reports.</p>')+`<h3>Product reviews</h3>`+(rv.map(([k,pid,r])=>`<div class="row box"><span class="grow"><b>${esc(P[pid]?.title||'Deleted product')}</b> ${stars(+r.rating)}<br>${esc(r.name)}: ${esc(r.text)}${revPhoto(r)}</span><button class="alt" data-a="delReview" data-id="${esc(k)}">Delete</button></div>`).join('')||'<p>No reviews.</p>')};
 
 /* ---------- logo panel ---------- */
 let logoSel='',logoFit=true,logoBusy=false;
 function logoPanel(){const a=list(C);
- if(!a.length)return '<p>এখনো কোনো ক্যাটাগরি নেই।</p><button data-a="popular">+ জনপ্রিয় ক্যাটাগরি যোগ করুন</button>';
+ if(!a.length)return '<p>No categories yet.</p><button data-a="popular">+ Add popular categories</button>';
  if(!C[logoSel])logoSel=(a.find(([,c])=>!c.image)||a[0])[0];
- return `<div class="box">যে ক্যাটাগরিতে লোগো দিবেন সেটাতে ক্লিক করুন, তারপর ছবি কপি করে <b>Ctrl+V</b> চাপুন। ফোনে "Choose file" দিয়ে ছবি দিন। ছবি দিলেই সেভ হয়ে যাবে।<label class="ck" style="margin-top:8px"><input type="checkbox" id="logofit" ${logoFit?'checked':''}>পুরো লোগো দেখান, কোনো অংশ কাটবে না (ফটো দিয়ে গোল ভরতে চাইলে টিক তুলে দিন)</label></div>
+ return `<div class="box">Click a category, copy a picture and press <b>Ctrl+V</b>. On a phone use "Choose file". It saves automatically.<label class="ck" style="margin-top:8px"><input type="checkbox" id="logofit" ${logoFit?'checked':''}>Show the whole logo without cropping (untick to fill the circle with a photo)</label></div>
  <div class="logos">${a.map(([id,c])=>`<div class="lcard ${id===logoSel?'on':''}" data-a="pickLogo" data-id="${id}">${c.image?pic(c.image,'round',c.name):`<div class="round">${esc(String(c.name)[0])}</div>`}<b>${esc(c.name)}${c.visible?'':' (hidden)'}</b><input type="file" data-logo="${id}" accept="image/jpeg,image/png,image/webp" aria-label="${esc(c.name)} logo">${c.image?`<button type="button" class="alt" data-a="delLogo" data-id="${id}">Delete</button>`:''}</div>`).join('')}</div>`}
 const markLogo=id=>{logoSel=id;document.querySelectorAll('.lcard').forEach(x=>x.classList.toggle('on',x.dataset.id===id))};
 // puts the whole picture inside the circle, using its corner colour as the background
@@ -365,20 +381,33 @@ async function fitCircle(file){const bmp=await createImageBitmap(file),S=500,c=d
  g.drawImage(bmp,0,0,1,1,0,0,1,1);const [r,gr,b,al]=g.getImageData(0,0,1,1).data;g.clearRect(0,0,S,S);
  if(al>250){g.fillStyle=`rgb(${r},${gr},${b})`;g.fillRect(0,0,S,S)}
  g.drawImage(bmp,(S-w)/2,(S-h)/2,w,h);return new Promise(done=>c.toBlob(done,'image/png'))}
-const saveLogo=(id,file)=>run(async()=>{if(!C[id])return;if(logoBusy)return toast('আগের ছবিটা সেভ হচ্ছে, একটু অপেক্ষা করুন');
- if(!/^image\/(jpeg|png|webp)$/.test(file.type))return toast('JPG, PNG অথবা WebP ছবি দিন');
+const saveLogo=(id,file)=>run(async()=>{if(!C[id])return;if(logoBusy)return toast('The previous picture is still saving, please wait');
+ if(!/^image\/(jpeg|png|webp)$/.test(file.type))return toast('Use a JPG, PNG or WebP image');
  logoBusy=true;
- try{toast('সেভ হচ্ছে…');const old=C[id].image,image=await saveImage(await shrink(logoFit?await fitCircle(file):file,500,150000));
+ try{toast('Saving…');const old=C[id].image,image=await saveImage(await shrink(logoFit?await fitCircle(file):file,500,150000));
   await upd('categories/'+id,{image});C[id]={...C[id],image};await dropImages([old]);
   const next=list(C).find(([,c])=>!c.image);logoSel=next?next[0]:id;
-  toast(C[id].name+' এর লোগো সেভ হয়েছে');await render()}
+  toast(C[id].name+' logo saved');await render()}
  finally{logoBusy=false}});
+
+/* ---------- support chat ---------- */
+const msgs=o=>list(o).sort((a,b)=>a[1].created-b[1].created).map(x=>x[1]);
+const bubbles=(a,mine)=>a.map(m=>`<div class="msg ${m.from===mine?'me':''}">${esc(m.text)}<small>${when(m.created)}</small></div>`).join('');
+const sup=document.createElement('dialog');sup.id='sup';sup.innerHTML='<div class="row"><b class="grow">Support</b><button type="button" class="alt" data-a="supClose">✕</button></div><div id="msgs"></div><form id="chat"><textarea name="text" rows="2" maxlength="1000" placeholder="Write your message" required></textarea><button>Send</button></form>';
+const supBtn=document.createElement('button');supBtn.id='supbtn';supBtn.type='button';supBtn.dataset.a='support';supBtn.textContent='💬 Support';document.body.append(supBtn,sup);
+function paintChat(){const a=msgs(support[user?.uid]),last=a[a.length-1];let seen=0;try{seen=+localStorage.bc_seen||0}catch{}
+ if(sup.open&&last){try{localStorage.bc_seen=seen=last.created}catch{}}
+ supBtn.classList.toggle('new',!!last&&last.from==='team'&&last.created>seen);
+ $('#msgs').innerHTML=bubbles(a,'user')||'<p>Hi! How can we help you?</p>';$('#msgs').scrollTop=1e6}
+const adminSupport=()=>Object.entries(support).map(([uid,m])=>[uid,msgs(m)]).filter(x=>x[1].length).sort((a,b)=>b[1].at(-1).created-a[1].at(-1).created).map(([uid,a])=>`<div class="box"><b>${esc(users[uid]?.name||'Customer')}</b> <small>${esc(users[uid]?.email||'')}</small>${a.at(-1).from==='user'?' <span class="tag">New</span>':''}<div class="thread">${bubbles(a,'team')}</div><textarea rows="2" style="width:100%" placeholder="Write a reply"></textarea><button data-a="reply" data-id="${esc(uid)}">Send reply</button></div>`).join('')||'<p>No messages yet.</p>';
 
 /* ---------- admin ---------- */
 const flags={visible:'Visible',featured:'Featured',trending:'Trending',isNew:'New arrival',best:'Best seller'};
 const checks=(o,v)=>list(o).map(([k,l])=>`<label class="ck"><input type="checkbox" name="${k}" ${v[k]?'checked':''}>${l}</label>`).join('');
 const thumbs=a=>a.map((u,i)=>`<span>${pic(u)}<br><button type="button" class="alt" data-a="main" data-id="${i}">${i?'Make main':'Main'}</button><button type="button" class="alt" data-a="unpic" data-id="${i}" aria-label="Remove image">×</button></span>`).join('');
 const imageInput=(name,extra='')=>`<input type="file" name="${name}" accept="image/jpeg,image/png,image/webp" ${extra}>`;
+const askReview=o=>{if(o.status!=='Delivered'||!/^01\d{9}$/.test(o.phone))return '';const i=Object.values(o.items||{})[0];if(!i)return '';
+ const m=`Hi ${o.name}, thank you for your order! Please share your review: ${location.origin}${location.pathname}#p/${i.pid}`;return `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/88${o.phone}?text=${encodeURIComponent(m)}">⭐ Ask for review</a>`};
 const allOrders=()=>list(orders).sort((a,b)=>b[1].created-a[1].created);
 
 function prodForm(id){const p=P[id]||{visible:true};pics=[...(p.images||[])];return `<form id="prod" class="box" data-id="${id||''}"><h3>${id?'Edit':'Add'} product</h3>${field('title','Product name',p.title)}<select name="cat" aria-label="Category" required>${catOptions(p.cat)}</select><div class="row"><input id="newcat" class="grow" maxlength="40" placeholder="Not in the list? Type a new category" aria-label="New category name" style="width:auto"><button type="button" class="alt" data-a="newcat">+ Add category</button></div><textarea name="desc" rows="5" placeholder="Description" required>${esc(p.desc)}</textarea>${field('price','Selling price',p.price,'required type="number" min="1"')}${field('prev','Previous price',p.prev,'type="number" min="0"')}${field('stock','Stock (total of all options)',p.stock,'required type="number" min="0" step="1"')}${field('sizes','Sizes or options, separated by commas (optional)',p.sizes,'placeholder="S, M, L  or  50ml, 100ml"')}<label>Images (up to 6, the first is the main one). Choose files, or copy a picture and press Ctrl+V${imageInput('files','multiple id="files"')}</label><div class="thumbs" id="prev">${thumbs(pics)}</div><fieldset class="pm"><legend>Payment methods for this product</legend>${list(methods).map(([k,l])=>`<label class="ck"><input type="checkbox" name="${k}" ${p[k]!==false?'checked':''}>${l}${enabled().includes(k)?'':' <small>(turned off in Payments)</small>'}</label>`).join('')}</fieldset>${checks(flags,p)}<button>Save product</button></form>`}
@@ -388,7 +417,7 @@ const myList=()=>list(P).filter(([,p])=>p.uid===user.uid).map(([id,x])=>`<div cl
 function admin(el,editId){
  if(!isAdminUser(user)){el.innerHTML='<div class="box" style="max-width:420px;margin:80px auto;text-align:center"><h2 style="margin-top:0">🔒 Admin</h2><form id="gate"><input name="pw" type="password" placeholder="Password" autocomplete="current-password" required><button>Open admin panel</button></form><p><a href="#">← Back to shop</a></p></div>';el.querySelector('input').focus();return}
  editing=editId||null;
- const names={overview:'📊 Overview',orders:'📦 Orders',customers:'👥 Customers',reports:'📝 Reports & reviews',products:'🏷 Products',categories:'🗂 Categories',logos:'🖼 লোগো প্যানেল',payments:'💳 Payments',settings:'⚙ Settings'};
+ const names={overview:'📊 Overview',orders:'📦 Orders',customers:'👥 Customers',support:'💬 Support',reports:'📝 Reports & reviews',products:'🏷 Products',categories:'🗂 Categories',logos:'🖼 Logo panel',payments:'💳 Payments',settings:'⚙ Settings'};
  const all=allOrders(),people=list(users).sort((a,b)=>(b[1].lastLogin||0)-(a[1].lastLogin||0));
  const pending=all.filter(([,o])=>o.status==='Pending').length;
  const del=(a,id)=>`<button class="alt" data-a="${a}" data-id="${id}">Delete</button>`;
@@ -404,14 +433,15 @@ function admin(el,editId){
   <div class="two"><div class="box"><h3>Top selling</h3>${top.map(t=>`<p>${esc(t.title)} — <b>${t.qty}</b> sold</p>`).join('')||'<p>No sales yet.</p>'}</div><div class="box"><h3>Low stock</h3>${low.map(([id,p])=>`<div class="row"><span class="grow">${esc(p.title)} — <span class="warn">${+p.stock} left</span></span><button class="alt" data-a="edit" data-id="${id}">Restock</button></div>`).join('')||'<p>All products have enough stock.</p>'}</div></div>
   <h3>Recent orders</h3>${all.slice(0,5).map(([id,o])=>orderBox(id,o,true)).join('')||'<p>No orders yet.</p>'}`}
  if(tab==='orders'){const shown=all.filter(([,o])=>ofilter==='All'||o.status===ofilter);
-  h+=`<div class="row" style="margin-bottom:12px">${['All',...STATUS,'Cancelled'].map(s=>`<button class="${s===ofilter?'':'alt'}" data-a="ofilter" data-id="${s}">${s}</button>`).join('')}<button class="alt" data-a="csv">⬇ Export CSV</button></div>`+find('Search by name, phone, email, TrxID or ID')+(shown.map(([id,o])=>`<div class="item">${orderBox(id,o,true)}<div class="row" style="margin:-6px 0 22px">${o.status==='Pending'?`<button data-a="confirm" data-id="${id}">✔ Confirm order</button>`:['Confirmed','Processing','Shipped'].includes(o.status)?`<button data-a="received" data-id="${id}">📦 Mark delivered</button>`:''}<select data-status="${id}" aria-label="Order status">${[...STATUS,'Cancelled'].map(s=>`<option ${s===o.status?'selected':''}>${s}</option>`).join('')}</select>${o.payStatus==='Pending'?`<button data-a="verify" data-id="${id}">Mark payment verified</button>`:''}<button class="alt" data-a="invoice" data-id="${id}">🖨 Invoice</button></div></div>`).join('')||'<p>No orders here.</p>')}
+  h+=`<div class="row" style="margin-bottom:12px">${['All',...STATUS,'Cancelled'].map(s=>`<button class="${s===ofilter?'':'alt'}" data-a="ofilter" data-id="${s}">${s}</button>`).join('')}<button class="alt" data-a="csv">⬇ Export CSV</button></div>`+find('Search by name, phone, email, TrxID or ID')+(shown.map(([id,o])=>`<div class="item">${orderBox(id,o,true)}<div class="row" style="margin:-6px 0 22px">${o.status==='Pending'?`<button data-a="confirm" data-id="${id}">✔ Confirm order</button>`:['Confirmed','Processing','Shipped'].includes(o.status)?`<button data-a="received" data-id="${id}">📦 Mark delivered</button>`:''}<select data-status="${id}" aria-label="Order status">${[...STATUS,'Cancelled'].map(s=>`<option ${s===o.status?'selected':''}>${s}</option>`).join('')}</select>${o.payStatus==='Pending'?`<button data-a="verify" data-id="${id}">Mark payment verified</button>`:''}<button class="alt" data-a="invoice" data-id="${id}">🖨 Invoice</button>${askReview(o)}</div></div>`).join('')||'<p>No orders here.</p>')}
  if(tab==='reports')h+=adminReports();
+ if(tab==='support')h+=adminSupport();
  if(tab==='customers')h+=find('Search by name, email or phone')+(people.map(([uid,u])=>{const mine=all.filter(([,o])=>o.uid===uid);return `<div class="box item"><div class="row"><div class="grow"><b>${esc(u.name||'No name')}</b><br>${esc(u.email)}${u.phone?'<br>'+esc(u.phone):''}<br><small>First login ${when(u.firstLogin)} · Last login ${when(u.lastLogin)} · Visits ${+u.logins||0}</small></div><span class="tag">${mine.length} order${mine.length===1?'':'s'}</span></div>${mine.length?`<details><summary>See orders</summary>${mine.map(([id,o])=>orderBox(id,o,true)).join('')}</details>`:''}</div>`}).join('')||'<p>Nobody has logged in yet.</p>');
  if(tab==='products'){h+=prodForm(editId)+`${find('Filter products')}${list(P).map(([id,x])=>`<div class="row box item">${pic(x.images?.[0])}<span class="grow">${esc(x.title)}<br>${tk(x.price)}, stock ${+x.stock}${x.visible?'':', hidden'}</span><button data-a="edit" data-id="${id}">Edit</button>${del('delP',id)}</div>`).join('')}`}
  if(tab==='categories'){const c=C[editId]||{visible:true};h+=`<p><button class="alt" data-a="popular">+ Add popular categories</button></p><form id="cat" class="box" data-id="${editId||''}"><h3>${editId?'Edit':'Add your own'} category</h3>${field('name','Category name',c.name)}<label>Picture (optional)${imageInput('file')}</label>${checks({visible:'Visible'},c)}<button>Save category</button></form>${list(C).map(([id,x])=>`<div class="row box"><span class="grow">${esc(x.name)}${x.visible?'':' (hidden)'}</span><button data-a="editC" data-id="${id}">Edit</button>${del('delC',id)}</div>`).join('')}`}
  if(tab==='logos')h+=logoPanel();
  if(tab==='payments'){const v=Object.keys(pay).length?pay:{cod:true};h+=`<form id="pay" class="box">${checks(methods,v)}${field('bkashNo','bKash Cash Out number (agent)',v.bkashNo,'')}${field('nagadNo','Nagad Cash Out number (agent)',v.nagadNo,'')}<label>bKash logo (optional)${imageInput('bkashLogoFile')}</label><label>Nagad logo (optional)${imageInput('nagadLogoFile')}</label><textarea name="note" placeholder="Payment instructions">${esc(v.note)}</textarea><button>Save payment settings</button></form>`}
- if(tab==='settings')h+=`<form id="settings" class="box">${field('name','Store name',store.name,'')}<label>Logo${imageInput('logoFile')}</label><label>Banner (upload a new one)${imageInput('bannerFile')}</label>${field('banner','Or banner file name / link',store.banner?.startsWith('db:')?'':store.banner,`placeholder="${esc(BANNER)}"`)}${field('city','Your city (for delivery zones)',store.city,'placeholder="Dhaka"')}${field('fee','Delivery charge inside city (৳)',store.fee||0,'type="number" min="0" required')}${field('feeOutside','Delivery charge outside city (৳, empty = same everywhere)',store.feeOutside,'type="number" min="0"')}${[['announcement','Top announcement'],['phone','Phone'],['whatsapp','WhatsApp number'],['email','Email'],['address','Address'],['facebook','Facebook link'],['instagram','Instagram link']].map(([k,l])=>field(k,l,store[k],'')).join('')}${list(info).map(([k,l])=>`<label>${l}<textarea name="${k}" rows="3">${esc(store[k])}</textarea></label>`).join('')}<button>Save settings</button></form>`;
+ if(tab==='settings')h+=`<form id="settings" class="box">${field('name','Store name',store.name,'')}<label>Logo${imageInput('logoFile')}</label><label>Banner (upload a new one)${imageInput('bannerFile')}</label>${field('banner','Or banner file name / link',store.banner?.startsWith('db:')?'':store.banner,`placeholder="${esc(BANNER)}"`)}${field('city','Your city (for delivery zones)',store.city,'placeholder="Dhaka"')}${field('fee','Delivery charge inside city (৳)',store.fee||0,'type="number" min="0" required')}${field('feeOutside','Delivery charge outside city (৳, empty = same everywhere)',store.feeOutside,'type="number" min="0"')}${field('gifts','Free gift items, separated by commas',store.gifts,'')}${[['announcement','Top announcement'],['phone','Phone'],['whatsapp','WhatsApp number'],['email','Email'],['address','Address'],['facebook','Facebook link'],['instagram','Instagram link']].map(([k,l])=>field(k,l,store[k],'')).join('')}${list(info).map(([k,l])=>`<label>${l}<textarea name="${k}" rows="3">${esc(store[k])}</textarea></label>`).join('')}<button>Save settings</button></form>`;
  el.innerHTML=`<div class="adm"><aside class="side"><h3>Admin panel</h3>${list(names).map(([t,l])=>`<button class="${t===tab?'on':''}" data-a="tab" data-id="${t}">${l}${t==='orders'&&pending?' ('+pending+')':''}</button>`).join('')}<a href="#">🛍 View shop</a><button data-a="logout">↩ Log out</button></aside><section><h2 style="margin-top:0">${names[tab]}</h2>${h}</section></div>`}
 
 async function setStatus(id,status){const o=await get('orders/'+id),take=!['Pending','Cancelled'].includes(status);
@@ -431,6 +461,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  // key = "productId" or "productId|size"
  const put=(key,q)=>{const pid=key.split('|')[0],max=(P[pid]?.stock||0)-(inCart(pid)-(cart[key]||0));if(q>max)toast('Only '+(P[pid]?.stock||0)+' in stock');return set(`cart/${user.uid}/${key}`,Math.max(Math.min(q,max),0)||null)};
  if(a==='login')need(render);
+ else if(a==='support')need(()=>{sup.show();paintChat()});
+ else if(a==='supClose')sup.close();
+ else if(a==='reply')run(async()=>{const t=b.closest('.box').querySelector('textarea'),text=t.value.trim();if(!text)return;await set(`support/${id}/${newKey('support')}`,{from:'team',text,created:D.serverTimestamp()});t.value='';await render()});
  else if(a==='logout')run(async()=>{const wasAdmin=user?.email===ADMIN_EMAIL;await A.signOut(auth);if(wasAdmin)await A.setPersistence(auth,A.browserLocalPersistence);location.hash=''});
  else if(a==='add'||a==='buy'){const size=$('#size')?.value||'';if(sizesOf(P[id]).length&&!size)return toast('Please select a size or option');
   need(async()=>{const key=size?id+'|'+size:id;await put(key,(a==='buy'?0:cart[key]||0)+Math.max(qty,1));if(a==='buy')location.hash='checkout';else toast('Added to cart')})}
@@ -466,14 +499,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
 document.addEventListener('submit',e=>{e.preventDefault();if(!D)return toast('Still loading, one moment');const f=e.target,btn=e.submitter||f.querySelector('button:not([type=button])'),v=Object.fromEntries(new FormData(f)),bool=o=>Object.keys(o).forEach(k=>v[k]=!!v[k]);
  btn.disabled=true;
  run(async()=>{
+  if(f.id==='chat'){const text=v.text.trim();if(!user)await login();if(!text)return;await set(`support/${user.uid}/${newKey('support')}`,{from:'user',text,created:D.serverTimestamp()});f.reset()}
   if(f.id==='gate'){await A.setPersistence(auth,A.browserSessionPersistence);await A.signInWithEmailAndPassword(auth,ADMIN_EMAIL,v.pw);await ready;await render()}
   if(f.id==='order'&&v.method!=='cod'&&!paying&&checkoutMethods().includes(v.method)){paying=true;payBox();$('#paybox').scrollIntoView();return}
   if(f.id==='order'){const a=lines();if(!checkoutMethods().includes(v.method))return toast('Choose a payment method');if(!a.length)return toast('Your cart is empty');if(!trxOk(v.method,v.trx)){$('#trxerr').hidden=false;$('#trx').focus();$('#trxerr').scrollIntoView({block:'center'});return}
    const items=Object.fromEntries(a.map(l=>[l.key,{pid:l.pid,title:l.p.title,price:l.p.price,qty:l.qty,size:l.size}]));
-   const {zone,...d}=v;
-   await set('orders/'+orderId,{...d,trx:v.trx||'',uid:user.uid,email:user.email,items,delivery:fee(zone),status:'Pending',payStatus:v.method==='cod'?'COD':'Pending',created:D.serverTimestamp()});
+   const {zone,...d}=v,k=perk(zone);
+   await set('orders/'+orderId,{...d,trx:v.trx||'',uid:user.uid,email:user.email,items,delivery:k.delivery,speed:zone,reward:k.reward,discount:k.discount,gift:k.reward==='gift'?pickGift():'',status:'Pending',payStatus:v.method==='cod'?'COD':'Pending',created:D.serverTimestamp()});
    const {name,phone,district,area,address}=v;await upd('users/'+user.uid,{name,phone,district,area,address});await set('cart/'+user.uid,null);location.hash='orders/done'}
-  if(f.classList.contains('review')){const {pid,oid,key}=f.dataset;await set(`reviews/${pid}/${user.uid}`,{rating:+v.rating,text:v.text.trim(),name:(user.displayName||'Customer').split(' ')[0],orderId:oid,key,created:D.serverTimestamp()});toast('Thank you for your review');f.reset();await render()}
+  if(f.classList.contains('review')){if(!user)await login();const {pid,oid,key}=f.dataset,file=f.photo.files[0];await set(`reviews/${pid}/${user.uid}`,{rating:+v.rating,text:v.text.trim(),photo:file?await shrink(file,600,60000):'',name:(user.displayName||'Customer').split(' ')[0],orderId:oid,key,created:D.serverTimestamp()});toast('Thank you for your review');f.reset();await render()}
   if(f.id==='refund'){const file=f.photo.files[0],[oid,k]=v.item.split('~'),it=orders[oid]?.items?.[k];if(!it||!file)return toast('Choose a product and a photo');
    await set(`reports/${user.uid}/${newKey('reports')}`,{subject:'Refund request',orderId:oid,message:`Product: ${it.title} · Refund to: ${v.via} ${v.number} · Reason: ${v.reason}`,photo:await shrink(file,900,150000),name:user.displayName||'',email:user.email||'',status:'Open',created:D.serverTimestamp()});toast('Refund request sent');location.hash='account/report'}
   if(f.id==='report'){await set(`reports/${user.uid}/${newKey('reports')}`,{...v,name:user.displayName||'',email:user.email||'',status:'Open',created:D.serverTimestamp()});toast('Report sent');f.reset();await render()}
@@ -521,7 +555,7 @@ function refresh(kind){
  if(h.startsWith('#account/sell')&&$('#prod')){const sel=$('#prod [name=cat]');sel.innerHTML=catOptions(sel.value);$('#mylist').innerHTML=myList();return chrome()}
  if(h.startsWith('#checkout')&&$('#order')){payBox();totals();return}
  if(h.startsWith('#admin')){chrome();if(!isAdmin)return;if(!$('#app .adm'))return run(render);
-  if(['overview','orders','customers','reports','logos'].includes(tab)){if([...document.querySelectorAll('#app textarea')].some(t=>t.value!==t.defaultValue))return;const q=$('#find'),text=q?.value,focus=document.activeElement===q;admin($('#app'));if(text){$('#find').value=text;filter()}if(focus)$('#find')?.focus()}
+  if(['overview','orders','customers','reports','logos','support'].includes(tab)){if([...document.querySelectorAll('#app textarea')].some(t=>t.value!==t.defaultValue))return;const q=$('#find'),text=q?.value,focus=document.activeElement===q;admin($('#app'));if(text){$('#find').value=text;filter()}if(focus)$('#find')?.focus()}
   else if(kind!=='live'&&['products','categories'].includes(tab)){const busy=editing||pics.length||['title','desc','price','name'].some(n=>$(`#app form [name=${n}]`)?.value);
    const sel=$('#prod [name=cat]');if(!$('#app .adm')||!busy)admin($('#app'));else if(sel)sel.innerHTML=catOptions(sel.value)}return}
  if([...document.querySelectorAll('#app textarea')].some(t=>t.value&&t.value!==t.defaultValue))return chrome();
@@ -536,22 +570,23 @@ async function recordLogin(u){
  const old=(await get('users/'+u.uid))||{};let fresh=true;try{fresh=sessionStorage.seenUser!==u.uid;sessionStorage.seenUser=u.uid}catch{}
  await upd('users/'+u.uid,{name:old.name||u.displayName||'',email:u.email||'',firstLogin:old.firstLogin||D.serverTimestamp(),lastLogin:D.serverTimestamp(),logins:(old.logins||0)+(fresh?1:0)})}
 
-const onUser=u=>{user=u;authKnown=true;authDone();subs.forEach(f=>f());subs=[];cart={};wish={};orders={};users={};reports={};isAdmin=isAdminUser(u);
+const onUser=u=>{user=u;authKnown=true;authDone();subs.forEach(f=>f());subs=[];cart={};wish={};orders={};users={};reports={};isAdmin=isAdminUser(u);support={};sup.close();supBtn.classList.remove('new');
  ready=(async()=>{if(!u)return;
   const listen=(path,fn)=>new Promise(done=>subs.push(D.onValue(R(path),s=>{fn(s.val()||{});done();refresh('live')},()=>{toast('Permission denied for '+path+': publish database.rules.json');done()})));
-  if(isAdmin){listen('orders',v=>orders=v);listen('users',v=>users=v);listen('reports',v=>reports=v);return}
+  if(isAdmin){listen('orders',v=>orders=v);listen('users',v=>users=v);listen('support',v=>support=v);listen('reports',v=>reports=v);return}
   recordLogin(u).catch(e=>console.error(e));
+  listen('support/'+u.uid,v=>{support={[u.uid]:v};paintChat()});
   await Promise.all([listen('cart/'+u.uid,v=>cart=v),listen('wishlists/'+u.uid,v=>wish=v),
    listen('reports/'+u.uid,v=>reports={[u.uid]:v}),
    new Promise(done=>subs.push(D.onValue(D.query(R('orders'),D.orderByChild('uid'),D.equalTo(u.uid)),s=>{orders=s.val()||{};done();refresh('live')},()=>{toast('Cannot load your orders');done()})))])})();
- ready.then(()=>{run(render);seed()})};
+ ready.then(()=>{run(render);seed();setTimeout(scratchCard,1200)})};
 $('#yr').textContent=new Date().getFullYear();
 if(loaded)run(render);
 await run(async()=>{const [core,a,d]=await Promise.all(['app','auth','database'].map(n=>import(V+n+'.js')));
  const app=core.initializeApp(FIREBASE);A=a;D=d;auth=A.getAuth(app);db=D.getDatabase(app);fbDone();
  Object.keys(apply).forEach(watch);A.onAuthStateChanged(auth,onUser)});
 </script>
-<div id="bnav" role="navigation" aria-label="Main"><a href="#" data-t="home"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><b></b></span>হোম</a><a href="#cart" data-t="cart"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8zM9 8V6a3 3 0 016 0v2"/></svg><b></b></span>কার্ট</a><a href="#account" data-t="account"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg><b></b></span>অ্যাকাউন্ট</a></div>
+<div id="bnav" role="navigation" aria-label="Main"><a href="#" data-t="home"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><b></b></span>Home</a><a href="#cart" data-t="cart"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8zM9 8V6a3 3 0 016 0v2"/></svg><b></b></span>Cart</a><a href="#account" data-t="account"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg><b></b></span>Account</a></div>
 <style>
 nav .links{display:none}
 #bnav{position:fixed;z-index:8;display:flex;gap:6px;padding:8px;background:#3f0f29;box-shadow:0 10px 30px rgba(63,15,41,.3)}
@@ -808,9 +843,9 @@ body:not(.admin) #pq button{background:#fff;color:var(--wine);border-color:#fff}
 (()=>{
 // [question, [answer, words to look for in product name/description]]
 const Q=[
- ['কার জন্য?',[['ছেলেদের জন্য','men,male,homme,ছেলে,পুরুষ'],['মেয়েদের জন্য','women,female,femme,মেয়ে,নারী'],['দুজনই ব্যবহার করতে পারে','unisex,ইউনিসেক্স']]],
- ['কেমন ঘ্রাণ পছন্দ?',[['মিষ্টি','sweet,vanilla,caramel,মিষ্টি,ভ্যানিলা'],['ফ্রেশ','fresh,citrus,aqua,lemon,ফ্রেশ,লেবু'],['ফুলের','floral,rose,jasmine,ফুল,গোলাপ'],['গাঢ় ও রাজকীয়','oud,woody,musk,amber,উদ,মাস্ক']]],
- ['কখন ব্যবহার করবেন?',[['প্রতিদিন','daily,office,day,প্রতিদিন,অফিস'],['অনুষ্ঠান বা রাতে','party,night,wedding,পার্টি,রাত,বিয়ে']]]
+ ['Who is it for?',[['For men','men,male,homme,ছেলে,পুরুষ'],['For women','women,female,femme,মেয়ে,নারী'],['Unisex','unisex,ইউনিসেক্স']]],
+ ['Which scent do you like?',[['Sweet','sweet,vanilla,caramel,মিষ্টি,ভ্যানিলা'],['Fresh','fresh,citrus,aqua,lemon,ফ্রেশ,লেবু'],['Floral','floral,rose,jasmine,ফুল,গোলাপ'],['Deep and rich','oud,woody,musk,amber,উদ,মাস্ক']]],
+ ['When will you wear it?',[['Every day','daily,office,day,প্রতিদিন,অফিস'],['Party or night','party,night,wedding,পার্টি,রাত,বিয়ে']]]
 ];
 const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')}catch{return{}}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -819,11 +854,11 @@ const has=(text,w)=>/^[a-z]+$/.test(w)?new RegExp('\\b'+w+'\\b').test(text):text
 const d=document.createElement('dialog');d.id='pqd';document.body.append(d);
 let step=0,picks=[];
 function show(){
- const close='<p><button type="button" class="alt" data-pq="close">বন্ধ করুন</button></p>';
- if(step<Q.length){d.innerHTML=`<small>প্রশ্ন ${step+1} / ${Q.length}</small><h2>${Q[step][0]}</h2><div class="pqo">${Q[step][1].map(([l],i)=>`<button type="button" data-pq="${i}">${l}</button>`).join('')}</div>${close}`;return}
+ const close='<p><button type="button" class="alt" data-pq="close">Close</button></p>';
+ if(step<Q.length){d.innerHTML=`<small>Question ${step+1} of ${Q.length}</small><h2>${Q[step][0]}</h2><div class="pqo">${Q[step][1].map(([l],i)=>`<button type="button" data-pq="${i}">${l}</button>`).join('')}</div>${close}`;return}
  const found=perfumes().map(([id,p])=>{const t=(p.title+' '+p.desc).toLowerCase();return {id,p,n:picks.filter(words=>words.split(',').some(w=>has(t,w))).length}}).sort((a,b)=>b.n-a.n).slice(0,3);
- const head=found.some(x=>x.n)?'আপনার জন্য বাছাই':'আমাদের কিছু পারফিউম';
- d.innerHTML=`<h2>${head}</h2>${found.map(({id,p})=>`<a class="pqr" href="#p/${esc(id)}" data-pq="close"><img data-ref="${esc(p.images?.[0])}" alt=""><span><b>${esc(p.title)}</b><br>৳${Number(p.price).toLocaleString('en-BD')}</span></a>`).join('')}<p><button type="button" data-pq="again">আবার চেষ্টা করুন</button></p>${close}`}
+ const head=found.some(x=>x.n)?'Picked for you':'Some of our perfumes';
+ d.innerHTML=`<h2>${head}</h2>${found.map(({id,p})=>`<a class="pqr" href="#p/${esc(id)}" data-pq="close"><img data-ref="${esc(p.images?.[0])}" alt=""><span><b>${esc(p.title)}</b><br>৳${Number(p.price).toLocaleString('en-BD')}</span></a>`).join('')}<p><button type="button" data-pq="again">Try again</button></p>${close}`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pq]');if(!b)return;const a=b.dataset.pq;
  if(a==='close')return d.close();
  if(a==='open'||a==='again'){step=0;picks=[];show();if(!d.open)d.showModal();return}
@@ -831,10 +866,23 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pq]');if(!
 addEventListener('hashchange',()=>d.open&&d.close());
 const app=document.getElementById('app');
 function banner(){const h=app.querySelector('.hh');if(!h||document.getElementById('pq')||!perfumes().length)return;
- h.insertAdjacentHTML('afterend','<div id="pq"><div><h2>আপনার পারফিউম খুঁজে নিন</h2><p>৩টি প্রশ্ন, আর আপনার পছন্দের ঘ্রাণ।</p></div><button type="button" data-pq="open">শুরু করুন</button></div>')}
+ h.insertAdjacentHTML('afterend','<div id="pq"><div><h2>Find your perfume</h2><p>3 questions to your perfect scent.</p></div><button type="button" data-pq="open">Start</button></div>')}
 new MutationObserver(banner).observe(app,{childList:true});
 banner();
 })();
 </script>
+<style>
+body:not(.admin) h2.sec.mid{text-align:center}body:not(.admin) h2.sec.mid::after{margin:8px auto 0}
+body:not(.admin) .catgrid{justify-content:center;flex-wrap:wrap;overflow:visible}body:not(.admin) .catgrid a{width:110px;text-align:center}body:not(.admin) .catgrid .round{width:110px;height:110px}
+#scr{border:0;border-radius:18px;padding:22px;text-align:center;width:min(340px,calc(100% - 24px))}#scr::backdrop{background:rgba(0,0,0,.6)}
+.scbox{position:relative;width:280px;max-width:100%;aspect-ratio:2/1;margin:auto;border-radius:12px;overflow:hidden;background:var(--blush);display:grid;place-items:center;font-size:20px;user-select:none}
+.scbox canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer;transition:opacity .5s}
+#supbtn{position:fixed;right:16px;bottom:20px;z-index:7;box-shadow:var(--shadow)}#supbtn.new::after{content:' ●';color:#ff5c8a}
+#sup{position:fixed;inset:auto 12px 76px auto;margin:0;z-index:10;width:min(360px,calc(100% - 24px));border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow);background:#fff;color:var(--ink)}
+#msgs,.thread{max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.msg{align-self:flex-start;max-width:85%;background:var(--blush);border-radius:12px;padding:8px 12px;white-space:pre-wrap;overflow-wrap:anywhere}.msg.me{align-self:flex-end;background:#e8e4e6}.msg small{display:block;font-size:10px;color:var(--muted)}
+body.admin #supbtn,body.admin #sup{display:none}
+@media(max-width:760px){#supbtn{bottom:80px}#sup{bottom:132px}#wa{bottom:134px}}
+</style>
 </body>
 </html>
