@@ -232,6 +232,7 @@ delivery:'Standard delivery: 5–7 days, ৳90.\nFast delivery: 2–3 days, ৳1
 returns:'You may request a return or refund within 7 days of delivery if the item is damaged, wrong or not as described. Keep it unused with its packaging. Send the request from Account > Refund request with a clear photo. We review each request before refunding.',
 privacy:'We collect your name, email, phone, address and order details to process orders and support you. For refunds we also collect your photo and payout number. Data is stored using Google Firebase. We do not sell your information. Contact us to correct or delete your data.',
 terms:'By ordering you confirm your details are correct. Prices and stock may change. We may cancel orders that cannot be verified or fulfilled. Never share your PIN or OTP with anyone.'};
+const STYLES=['Cottagecore','Y2K','Bodycon','Coquette','Korean','Old Money','Streetwear','Party Wear','Modest'];
 const sizesOf=p=>String(p?.sizes||'').split(',').map(s=>s.trim().replace(/[.#$\[\]\/|]/g,'-')).filter(Boolean);
 function card([id,p]){const off=p.prev>p.price?Math.round(100-p.price*100/p.prev):0;return `<article>${off?`<span class="off">${off}% off</span>`:''}<a href="#p/${id}">${pic(p.images?.[0],'ph',p.title)}</a><div class="body"><a href="#p/${id}"><h3>${esc(p.title)}</h3></a><div><span class="price">${tk(p.price)}</span> ${off?`<s>${tk(p.prev)}</s>`:''}</div><small>${p.stock>0?(p.stock<=3?'Only '+p.stock+' left':'In stock'):'Out of stock'}</small><div class="acts">${p.stock>0&&sizesOf(p).length?`<a class="btn" href="#p/${id}">Choose option</a>`:`<button data-a="add" data-id="${id}" ${p.stock>0?'':'disabled'}>Add to cart</button>`}<button class="alt" data-a="wish" data-id="${id}" aria-label="Toggle wishlist">${wish[id]?'♥':'♡'}</button></div></div></article>`}
 const grid=(a,empty='No products here yet. Please check back soon.')=>a.length?`<div class="grid">${a.map(card).join('')}</div>`:`<p>${empty}</p>`;
@@ -325,11 +326,12 @@ async function render(){
  if(wait){el.innerHTML='<p>Loading…</p>';return}
  if(page==='admin')return admin(el);
  if(['cart','wish','orders','account','checkout'].includes(page)&&!user){el.innerHTML='<div class="box" style="text-align:center;margin-top:30px"><h2>Sign in to continue</h2><button data-a="login">Continue with Google</button></div>';return}
- if(q){el.innerHTML='<h2>Search results</h2>'+sortBox()+grid(sorted(live().filter(([,p])=>(p.title+' '+p.desc+' '+C[p.cat]?.name).toLowerCase().includes(q))),'Nothing matches that search.')}
+ if(q){el.innerHTML='<h2>Search results</h2>'+sortBox()+grid(sorted(live().filter(([,p])=>(p.title+' '+p.desc+' '+C[p.cat]?.name+' '+(p.style||'')).toLowerCase().includes(q))),'Nothing matches that search.')}
  else if(page==='p'&&P[arg]?.visible){const p=P[arg],sz=sizesOf(p);let seen=[];try{seen=[arg,...JSON.parse(localStorage.seen||'[]').filter(i=>i!==arg)].slice(0,6);localStorage.seen=JSON.stringify(seen)}catch{}
   const keepSize=$('#size')?.value,keepQty=$('#qty')?.value||1;
   el.innerHTML=`<div class="two"><div>${pic(p.images?.[0],'ph banner',p.title).replace('<img','<img id="main"')}<div class="thumbs">${(p.images||[]).map(u=>pic(u,'','View image').replace('<img','<img data-a="img"')).join('')}</div></div><div><span class="tag">${esc(C[p.cat]?.name)}</span><h1>${esc(p.title)}</h1><h2 class="price">${tk(p.price)} ${p.prev>p.price?`<s>${tk(p.prev)}</s>`:''}</h2><p>${p.stock>0?p.stock+' in stock':'Out of stock'}</p>${sz.length?`<p><select id="size" aria-label="Size or option"><option value="">Select size / option</option>${sz.map(s=>`<option ${s===keepSize?'selected':''}>${esc(s)}</option>`).join('')}</select></p>`:''}<div class="row"><input id="qty" type="number" min="1" max="${+p.stock}" value="${esc(keepQty)}" aria-label="Quantity" style="width:90px">${['add','buy'].map(a=>`<button data-a="${a}" data-id="${arg}" ${p.stock>0?'':'disabled'}>${a==='add'?'Add to cart':'Buy now'}</button>`).join('')}<button class="alt" data-a="wish" data-id="${arg}">${wish[arg]?'♥ Saved':'♡ Wishlist'}</button></div><pre>${esc(p.desc)}</pre><p>Payment: ${allowed([p]).map(k=>methods[k]).join(', ')}<br><a href="#info/delivery">Delivery information</a> · <a href="#info/returns">Return policy</a></p></div></div><h2 class="sec">Related products</h2>${grid(live().filter(([id,x])=>x.cat===p.cat&&id!==arg).slice(0,4),'No related products yet.')}${reviewList(arg)}${user?(reviews[arg]?.[user.uid]?'':'<h3>Write a review</h3>'+reviewForm(arg)):'<p style="text-align:center"><button data-a="login">Sign in to write a review</button></p>'}`}
  else if(page==='c')el.innerHTML=`<h2 class="sec">${esc(C[arg]?.name)}</h2>`+sortBox()+grid(sorted(live().filter(([,p])=>p.cat===arg)));
+ else if(page==='style'){const name=decodeURIComponent(arg||'');el.innerHTML=`<h2 class="sec">${esc(name)}</h2>`+sortBox()+grid(sorted(live().filter(([,p])=>p.style===name)))}
  else if(page==='wish')el.innerHTML='<h2>Wishlist</h2>'+grid(live().filter(([id])=>wish[id]),'Tap ♡ on a product to save it.');
  else if(page==='cart'){const a=lines();el.innerHTML='<h2>Your cart</h2>'+(a.map(l=>`<div class="row box">${pic(l.p.images?.[0])}<div class="grow">${esc(l.p.title)}${l.size?' ['+esc(l.size)+']':''}<br>${tk(l.p.price)} × ${l.qty} = <b>${tk(l.p.price*l.qty)}</b>${inCart(l.pid)>l.p.stock?'<br><span class="warn">Only '+(+l.p.stock)+' left</span>':''}</div>${[[-1,'−'],[1,'+']].map(([n,s])=>`<button class="alt" data-a="qty" data-id="${esc(l.key)}" data-n="${n}">${s}</button>`).join('')}<button class="alt" data-a="rm" data-id="${esc(l.key)}">Remove</button></div>`).join('')||'<p>Your cart is empty.</p>')+(a.length?`<h3>Subtotal ${tk(subtotal())}</h3><a class="btn" href="#checkout">Checkout</a>`:'')}
  else if(page==='checkout'){const a=lines(),bad=a.find(l=>!l.p.visible||inCart(l.pid)>l.p.stock);if(!a.length||bad){el.innerHTML=`<p>${bad?'An item in your cart is unavailable in that quantity.':'Your cart is empty.'} <a href="#cart">Back to cart</a></p>`;return}
@@ -425,7 +427,7 @@ const askReview=o=>{if(o.status!=='Delivered'||!/^01\d{9}$/.test(o.phone))return
  const m=`Hi ${o.name}, thank you for your order! Please share your review: ${location.origin}${location.pathname}#p/${i.pid}`;return `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/88${o.phone}?text=${encodeURIComponent(m)}">⭐ Ask for review</a>`};
 const allOrders=()=>list(orders).sort((a,b)=>b[1].created-a[1].created);
 
-function prodForm(id){const p=P[id]||{visible:true};pics=[...(p.images||[])];return `<form id="prod" class="box" data-id="${id||''}"><h3>${id?'Edit':'Add'} product</h3>${field('title','Product name',p.title)}<select name="cat" aria-label="Category" required>${catOptions(p.cat)}</select><div class="row"><input id="newcat" class="grow" maxlength="40" placeholder="Not in the list? Type a new category" aria-label="New category name" style="width:auto"><button type="button" class="alt" data-a="newcat">+ Add category</button></div><textarea name="desc" rows="5" placeholder="Description" required>${esc(p.desc)}</textarea>${field('price','Selling price',p.price,'required type="number" min="1"')}${field('prev','Previous price',p.prev,'type="number" min="0"')}${field('stock','Stock (total of all options)',p.stock,'required type="number" min="0" step="1"')}${field('sizes','Sizes or options, separated by commas (optional)',p.sizes,'placeholder="S, M, L  or  50ml, 100ml"')}<label>Images (up to 6, the first is the main one). Choose files, or copy a picture and press Ctrl+V${imageInput('files','multiple id="files"')}</label><div class="thumbs" id="prev">${thumbs(pics)}</div><fieldset class="pm"><legend>Payment methods for this product</legend>${list(methods).map(([k,l])=>`<label class="ck"><input type="checkbox" name="${k}" ${p[k]!==false?'checked':''}>${l}${enabled().includes(k)?'':' <small>(turned off in Payments)</small>'}</label>`).join('')}</fieldset>${checks(flags,p)}<button>Save product</button></form>`}
+function prodForm(id){const p=P[id]||{visible:true};pics=[...(p.images||[])];return `<form id="prod" class="box" data-id="${id||''}"><h3>${id?'Edit':'Add'} product</h3>${field('title','Product name',p.title)}<select name="cat" aria-label="Category" required>${catOptions(p.cat)}</select><div class="row"><input id="newcat" class="grow" maxlength="40" placeholder="Not in the list? Type a new category" aria-label="New category name" style="width:auto"><button type="button" class="alt" data-a="newcat">+ Add category</button></div><label>Style (optional)<select name="style"><option value="">No style</option>${STYLES.map(x=>`<option ${p.style===x?'selected':''}>${x}</option>`).join('')}</select></label><textarea name="desc" rows="5" placeholder="Description" required>${esc(p.desc)}</textarea>${field('price','Selling price',p.price,'required type="number" min="1"')}${field('prev','Previous price',p.prev,'type="number" min="0"')}${field('stock','Stock (total of all options)',p.stock,'required type="number" min="0" step="1"')}${field('sizes','Sizes or options, separated by commas (optional)',p.sizes,'placeholder="S, M, L  or  50ml, 100ml"')}<label>Images (up to 6, the first is the main one). Choose files, or copy a picture and press Ctrl+V${imageInput('files','multiple id="files"')}</label><div class="thumbs" id="prev">${thumbs(pics)}</div><fieldset class="pm"><legend>Payment methods for this product</legend>${list(methods).map(([k,l])=>`<label class="ck"><input type="checkbox" name="${k}" ${p[k]!==false?'checked':''}>${l}${enabled().includes(k)?'':' <small>(turned off in Payments)</small>'}</label>`).join('')}</fieldset>${checks(flags,p)}<button>Save product</button></form>`}
 let myEdit=null;
 const myList=()=>list(P).filter(([,p])=>p.uid===user.uid).map(([id,x])=>`<div class="row box">${pic(x.images?.[0])}<span class="grow">${esc(x.title)}<br>${tk(x.price)}, stock ${+x.stock}${x.visible?'':', hidden'}</span><button data-a="myEdit" data-id="${id}">Edit</button><button class="alt" data-a="delMine" data-id="${id}">Delete</button></div>`).join('')||'<p>You have not added any products yet.</p>';
 
@@ -1003,6 +1005,30 @@ body:not(.admin) .catgrid h3{font-size:12px;overflow-wrap:anywhere;padding:0 2px
 (()=>{const app=document.getElementById('app');
 const fix=()=>app.querySelectorAll('.catgrid h3').forEach(h=>{if(/\/(?!\u200B)/.test(h.textContent))h.textContent=h.textContent.replace(/\/(?!\u200B)/g,'/\u200B')});
 new MutationObserver(fix).observe(app,{childList:true});fix()})();
+</script>
+<!-- style categories, full product photos -->
+<style>
+body:not(.admin) article .ph,.row.box img,.thumbs img,.pqr img{object-fit:contain;background:#fff}
+body:not(.admin) #main{aspect-ratio:auto;width:100%;height:auto;max-height:80vh;object-fit:contain;background:#fff;cursor:zoom-in}
+#zoom{border:0;padding:0;background:none;max-width:96vw;max-height:94vh}
+#zoom::backdrop{background:rgba(0,0,0,.9)}
+#zoom img{display:block;max-width:96vw;max-height:94vh;cursor:zoom-out}
+#styles{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+#styles a{padding:10px 20px;border:1px solid var(--plum);border-radius:99px;background:#fff;color:var(--plum);font-weight:600}
+@media(max-width:899px){#dbrand{display:none}}
+</style>
+<script>
+(()=>{
+const app=document.getElementById('app');
+const STYLES=['Cottagecore','Y2K','Bodycon','Coquette','Korean','Old Money','Streetwear','Party Wear','Modest'];
+function styles(){
+ const before=document.getElementById('dpromo');if(!before||document.getElementById('styles'))return;
+ before.insertAdjacentHTML('beforebegin','<h2 class="sec mid">Shop by style</h2><div id="styles">'+STYLES.map(x=>`<a href="#style/${encodeURIComponent(x)}">${x}</a>`).join('')+'</div>')}
+new MutationObserver(styles).observe(app,{childList:true});styles();
+const z=document.createElement('dialog');z.id='zoom';z.innerHTML='<img alt="">';document.body.append(z);
+z.onclick=()=>z.close();addEventListener('hashchange',()=>z.open&&z.close());
+document.addEventListener('click',e=>{if(e.target.id==='main'){z.firstChild.src=e.target.src;z.showModal()}});
+})();
 </script>
 </body>
 </html>
