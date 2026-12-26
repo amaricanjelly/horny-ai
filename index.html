@@ -25,7 +25,7 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Jost:wght@300;400;500;600&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#2a1620;--plum:#6d1f48;--wine:#3f0f29;--gold:#c59a55;--blush:#fbeef2;--cream:#fffaf7;--line:#eddde3;--muted:#8d7480;--shadow:0 10px 30px rgba(63,15,41,.10)}
+:root{--ink:#57443F;--plum:#9A5F66;--wine:#57443F;--gold:#B7C5B0;--blush:#F6E9E9;--cream:#F8F4EF;--line:#EADDD9;--muted:#7D6A64;--shadow:0 10px 30px rgba(87,68,63,.10)}
 *{box-sizing:border-box}
 body{margin:0;font:400 15px/1.6 Jost,'Hind Siliguri',system-ui,sans-serif;color:var(--ink);background:var(--cream)}
 a{color:inherit;text-decoration:none}img{max-width:100%}
@@ -33,7 +33,7 @@ h1,h2,h3,.logo{font-family:'Playfair Display','Hind Siliguri',serif;line-height:
 h2{font-size:clamp(22px,3vw,30px);margin:36px 0 18px}
 h2.sec{text-align:center}h2.sec::after{content:'';display:block;width:56px;height:2px;margin:10px auto 0;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
 .wrap,nav,main,footer .in{max-width:1200px;margin:auto;padding-left:18px;padding-right:18px}
-header{position:sticky;top:0;z-index:5;background:rgba(255,250,247,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:5;background:rgba(248,244,239,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .bar{background:linear-gradient(90deg,var(--wine),var(--plum),var(--wine));color:#fbe6c4;text-align:center;padding:6px 12px;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
 nav{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;padding-top:12px;padding-bottom:8px}
 .logo{font-size:28px;font-weight:700;font-style:italic;color:var(--plum)}
@@ -100,12 +100,12 @@ body.admin main{max-width:1320px}
 .selhead{display:flex;align-items:center;gap:12px;color:#1d2b0c;font-size:18px}.selhead .ic{width:32px;height:24px;padding-right:12px;box-sizing:content-box;border-right:2px solid #999}
 #method{display:grid;gap:12px}
 .opt{display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,1.2fr);gap:10px;align-items:center;border:2px solid #e6e6ee;border-radius:14px;padding:12px;min-height:88px;cursor:pointer}
-.opt:has(:checked){border-color:#33660f;background:#f1f7ea}
+.opt:has(:checked){border-color:#5F7356;background:#EEF2EC}
 form .opt input[type=radio]{appearance:none;width:20px;height:20px;margin:0;padding:0;border:2px solid #858599;border-radius:50%;cursor:pointer}
-form .opt input[type=radio]:checked{border-color:#33660f;background:radial-gradient(circle,#33660f 0 45%,#fff 50%)}
+form .opt input[type=radio]:checked{border-color:#5F7356;background:radial-gradient(circle,#5F7356 0 45%,#fff 50%)}
 .art{display:flex;justify-content:center;align-items:center;min-width:0}.word{font-size:22px;line-height:1.2}.plogo{max-height:52px;max-width:100%;object-fit:contain}.boxart{width:100%;max-width:100px}
 .txt{display:flex;flex-direction:column;border-left:2px solid #bbb;padding-left:10px;line-height:1.3;color:#0b0b1e}.txt b{font-size:16px}.txt small{color:#66667a;font-size:12px}
-button.confirm{display:flex;justify-content:center;align-items:center;gap:14px;background:#33500f;border-color:#33500f;border-radius:14px;padding:14px;font-size:18px;font-weight:600}
+button.confirm{display:flex;justify-content:center;align-items:center;gap:14px;background:#5F7356;border-color:#5F7356;border-radius:14px;padding:14px;font-size:18px;font-weight:600}
 .confirm .ic{width:26px;height:26px}.confirm i{width:2px;height:26px;background:#fff}
 .gate{display:grid;gap:14px;min-width:0}.back{justify-self:start;background:none;border:0;color:var(--muted);padding:0}
 .card{background:#fff;border:1px solid #e4e9ef;border-radius:14px;padding:14px}
@@ -607,9 +607,9 @@ await run(async()=>{const [core,a,d]=await Promise.all(['app','auth','database']
 <div id="bnav" role="navigation" aria-label="Main"><a href="#" data-t="home"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><b></b></span>Home</a><a href="#cart" data-t="cart"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8zM9 8V6a3 3 0 016 0v2"/></svg><b></b></span>Cart</a><a href="#account" data-t="account"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg><b></b></span>Account</a></div>
 <style>
 nav .links{display:none}
-#bnav{position:fixed;z-index:8;display:flex;gap:6px;padding:8px;background:#3f0f29;box-shadow:0 10px 30px rgba(63,15,41,.3)}
+#bnav{position:fixed;z-index:8;display:flex;gap:6px;padding:8px;background:#57443F;box-shadow:0 10px 30px rgba(87,68,63,.3)}
 #bnav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 10px;border-radius:18px;color:#e9cdd8;font-size:12px;font-weight:600}
-#bnav a.on{background:linear-gradient(135deg,#e2bd7c,#c59a55);color:#3f0f29}
+#bnav a.on{background:linear-gradient(135deg,#CBD6C5,#B7C5B0);color:#57443F}
 #bnav span{position:relative;display:block;height:24px}#bnav svg{width:24px;height:24px}
 #bnav b{position:absolute;top:-6px;left:16px;min-width:18px;border-radius:9px;background:#e0356f;color:#fff;font-size:11px;line-height:18px;text-align:center}#bnav b:empty{display:none}
 body.admin #bnav{display:none}
@@ -626,18 +626,18 @@ addEventListener('hashchange',on);on();count()})();
 </script>
 <!-- Baddie's Cart update: paste just above </body> -->
 <style>
-#cats{gap:2px;padding:4px;margin-bottom:2px;background:#f5ecef;border-radius:12px;scrollbar-width:none}
-#cats a{flex:none;border:0;background:none;border-radius:9px;padding:6px 16px;font-size:13px;font-weight:500;color:#5c4450}
+#cats{gap:2px;padding:4px;margin-bottom:2px;background:#F3E7E5;border-radius:12px;scrollbar-width:none}
+#cats a{flex:none;border:0;background:none;border-radius:9px;padding:6px 16px;font-size:13px;font-weight:500;color:#57443F}
 #cats a:hover{color:var(--plum)}
-#cats a.on{background:#fff;color:var(--plum);font-weight:600;box-shadow:inset 0 0 0 1px #e0ccd4}
+#cats a.on{background:#fff;color:var(--plum);font-weight:600;box-shadow:inset 0 0 0 1px #E8C8C8}
 #bnav{gap:2px;padding:5px}
 #bnav a{padding:5px 8px;gap:1px;border-radius:12px;font-size:11px;font-weight:500}
 #bnav span,#bnav svg{height:20px}#bnav svg{width:20px}
 @media(min-width:761px){#bnav{width:66px;left:10px;border-radius:18px}#bnav a{padding:8px 0}body:not(.admin){padding-left:86px}}
 @media(max-width:760px){#bnav{left:16px;right:16px;border-radius:18px}body:not(.admin){padding-bottom:76px}#wa{bottom:132px}#toast{bottom:78px}}
 #langbox{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px}
-#langbox div{display:flex;gap:2px;padding:4px;background:#f5ecef;border-radius:12px}
-#langbox button{border:0;border-radius:9px;padding:6px 16px;background:none;color:#5c4450;box-shadow:none;transform:none}
+#langbox div{display:flex;gap:2px;padding:4px;background:#F3E7E5;border-radius:12px}
+#langbox button{border:0;border-radius:9px;padding:6px 16px;background:none;color:#57443F;box-shadow:none;transform:none}
 #langbox button.on{background:var(--plum);color:#fff}
 #cats{gap:4px;padding:0;background:none;border-radius:0;border-top:1px solid var(--line)}
 #cats a,#cats a:hover{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:10px 14px;font-size:14px}
@@ -814,7 +814,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if
 run();
 })();
 </script>
-<style>:root{--cream:#faf8f9;--line:#ebe4e7}.bar{display:none}.hh{margin:22px 0 0;font-size:24px;text-align:center}
+<style>:root{--cream:#F8F4EF;--line:#EADDD9}.bar{display:none}.hh{margin:22px 0 0;font-size:24px;text-align:center}
 .prof{display:flex;gap:14px;align-items:center;margin-top:18px;padding:20px;border-radius:18px;background:var(--wine);color:#f3dbe4}.prof h2{margin:0;color:#fff;font-size:22px}.prof div{min-width:0;overflow-wrap:anywhere}
 .prof img,.prof>i{width:64px;height:64px;flex:none;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center;font:600 26px Jost,sans-serif;background:#fff;color:var(--plum)}
 .menu{display:grid;margin:14px 0;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden}
@@ -824,7 +824,7 @@ run();
 <!-- Baddie's Cart: new design + perfume quiz. Paste just above </body> (after all older code) -->
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap');
-:root{--ink:#1c1518;--plum:#5a1a3a;--wine:#2b0d1c;--gold:#a8834a;--blush:#f3ecee;--cream:#fdfcfb;--line:#e9e4e2;--muted:#7d7174;--shadow:0 12px 32px rgba(28,21,24,.09)}
+:root{--ink:#57443F;--plum:#9A5F66;--wine:#57443F;--gold:#B7C5B0;--blush:#F6E9E9;--cream:#F8F4EF;--line:#EADDD9;--muted:#7D6A64;--shadow:0 12px 32px rgba(87,68,63,.09)}
 body{font-family:Manrope,'Hind Siliguri',system-ui,sans-serif}
 h1,h2,h3,.logo{font-family:'Cormorant Garamond','Hind Siliguri',serif}
 body:not(.admin) header{background:var(--cream)}
@@ -855,7 +855,7 @@ body:not(.admin) #bnav,body:not(.admin) .prof{background:var(--ink)}body:not(.ad
 #pq h2{margin:0;color:#fff;font-size:30px}#pq p{margin:6px 0 0}
 body:not(.admin) #pq button{background:#fff;color:var(--wine);border-color:#fff}
 #pqd{width:min(520px,calc(100% - 24px));max-height:88vh;border:0;border-radius:16px;padding:22px;background:var(--cream);color:var(--ink)}
-#pqd::backdrop{background:rgba(28,21,24,.6)}
+#pqd::backdrop{background:rgba(87,68,63,.6)}
 #pqd h2{margin:4px 0 14px}
 .pqo{display:grid;gap:10px}body:not(.admin) #pqd .pqo button{background:#fff;color:var(--ink);border-color:var(--line);text-align:left;padding:14px 16px}
 .pqr{display:flex;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -1023,5 +1023,53 @@ z.onclick=()=>z.close();addEventListener('hashchange',()=>z.open&&z.close());
 document.addEventListener('click',e=>{if(e.target.id==='main'){z.firstChild.src=e.target.src;z.showModal()}});
 })();
 </script>
+<style>
+/* Soft luxury theme */
+:root{--ivory:#F8F4EF;--pink:#E8C8C8;--sage:#B7C5B0;--ink:#57443F;--plum:#9A5F66;--wine:#57443F;--gold:#B7C5B0;--blush:#F6E9E9;--cream:#F8F4EF;--line:#EADDD9;--muted:#7D6A64;--shadow:0 10px 28px rgba(87,68,63,.10)}
+html body{background:var(--ivory);color:var(--ink)}
+html body header,html body:not(.admin) header{background:rgba(248,244,239,.94);border-color:var(--line)}
+html body .bar,html body:not(.admin) .bar{background:var(--sage);color:var(--ink)}
+html body button,html body .btn,html body:not(.admin) button,html body:not(.admin) .btn,html body:not(.admin) #dhero .btn,html body:not(.admin) .dtile :is(a,button){background:var(--pink);border-color:var(--pink);color:var(--ink)}
+html body button:hover:not(:disabled),html body .btn:hover{box-shadow:var(--shadow);filter:brightness(.97)}
+html body button.alt,html body:not(.admin) button.alt,html body .menu button,html body #langbox button,html body .stp button,html body:not(.admin) #pqd .pqo button,html body:not(.admin) #pq button{background:#fff;border-color:var(--line);color:var(--ink)}
+html body #langbox button.on,html body .steps span.on{background:var(--sage);border-color:var(--sage);color:var(--ink)}
+html body button.copy,html body button.verify{background:var(--b,#9A5F66);border-color:var(--b,#9A5F66);color:#fff}
+html body button.confirm{background:#5F7356;border-color:#5F7356;color:#fff}
+html body button.back{background:none;border:0;color:var(--muted)}
+html body input,html body select,html body textarea{background:#fff;color:var(--ink);border-color:var(--line)}
+html body:not(.admin) #q{background:#fff;border:1px solid var(--pink);box-shadow:0 3px 12px rgba(87,68,63,.06)}
+html body article,html body .box,html body .stat,html body .menu,html body .lcard{background:#fff;border-color:var(--line)}
+html body:not(.admin) article{border:1px solid var(--line);border-radius:16px;padding:6px;box-shadow:0 4px 16px rgba(87,68,63,.06)}
+html body:not(.admin) article:hover{box-shadow:var(--shadow)}
+html body .off{background:var(--sage);color:var(--ink)}
+html body:not(.admin) .catgrid a{background:#fff;border-color:var(--pink)}
+html body .catgrid a::before,html body .dframe>h2::before{background:var(--pink)}
+html body #dhero,html body:not(.admin) #dhero{background:linear-gradient(120deg,#F6E9E9,var(--pink));color:var(--ink);border-color:#fff;box-shadow:var(--shadow)}
+html body #dhero h2,html body .prof h2,html body #pq h2{color:var(--ink)}
+html body .dwin{background:var(--ivory);border-color:var(--sage)}
+html body .dwin::after{background:#fff;box-shadow:0 0 30px #fff}
+html body .dtile{background:#DDE4D9;color:var(--ink);border-color:var(--sage)}
+html body .dtile.light{background:var(--blush)}
+html body .dframe{background:var(--blush);border-color:var(--pink)}
+html body #dtrust,html body #pq,html body .prof,html body:not(.admin) .prof{background:#DDE4D9;color:var(--ink);border-color:var(--sage)}
+html body footer,html body:not(.admin) footer{background:var(--pink);color:var(--ink)}
+html body footer a:hover{color:#7E474E}
+html body #bnav,html body:not(.admin) #bnav{background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}
+html body #bnav a,html body:not(.admin) #bnav a{color:var(--ink)}
+html body #bnav a.on,html body:not(.admin) #bnav a.on,html body #bnav a:hover{background:var(--pink);color:var(--ink)}
+html body #bnav b{background:var(--plum);color:#fff}
+html body #dbrand{color:var(--ink);border-color:var(--pink);background:var(--blush)}
+html body .side{background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}
+html body .side h3,html body .side button,html body .side a{background:transparent;border:0;color:var(--ink)}
+html body .side button.on{background:var(--pink)}
+html body #styles a{color:var(--ink);border-color:var(--pink)}
+html body #supbtn{background:var(--sage);border-color:var(--sage)}
+html body #toast{background:var(--ink);color:#fff}
+html body dialog{background:var(--ivory);color:var(--ink);border:1px solid var(--line)}
+html body #zoom{background:none;border:0}
+html body .msg.me{background:var(--pink)}
+html body .box span[style*="--gold"]{color:#7F9275!important}
+@media(min-width:900px){html body:not(.admin) #bnav{border-width:0 1px 0 0}}
+</style>
 </body>
 </html>
