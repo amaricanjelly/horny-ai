@@ -1013,18 +1013,11 @@ body:not(.admin) #main{aspect-ratio:auto;width:100%;height:auto;max-height:80vh;
 #zoom{border:0;padding:0;background:none;max-width:96vw;max-height:94vh}
 #zoom::backdrop{background:rgba(0,0,0,.9)}
 #zoom img{display:block;max-width:96vw;max-height:94vh;cursor:zoom-out}
-#styles{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
-#styles a{padding:10px 20px;border:1px solid var(--plum);border-radius:99px;background:#fff;color:var(--plum);font-weight:600}
 @media(max-width:899px){#dbrand{display:none}}
 </style>
 <script>
 (()=>{
 const app=document.getElementById('app');
-const STYLES=['Cottagecore','Y2K','Bodycon','Coquette','Korean','Old Money','Streetwear','Party Wear','Modest'];
-function styles(){
- const before=document.getElementById('dpromo');if(!before||document.getElementById('styles'))return;
- before.insertAdjacentHTML('beforebegin','<h2 class="sec mid">Shop by style</h2><div id="styles">'+STYLES.map(x=>`<a href="#style/${encodeURIComponent(x)}">${x}</a>`).join('')+'</div>')}
-new MutationObserver(styles).observe(app,{childList:true});styles();
 const z=document.createElement('dialog');z.id='zoom';z.innerHTML='<img alt="">';document.body.append(z);
 z.onclick=()=>z.close();addEventListener('hashchange',()=>z.open&&z.close());
 document.addEventListener('click',e=>{if(e.target.id==='main'){z.firstChild.src=e.target.src;z.showModal()}});
