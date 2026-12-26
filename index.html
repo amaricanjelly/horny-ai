@@ -965,7 +965,7 @@ function home(){
  const h=app.querySelector('.hh');if(!h||document.getElementById('dhero'))return;
  const s=read('bc_storeSettings'),bn=localStorage.getItem('bc_lang')==='bn',t=(e,b)=>bn?b:e;
  const name=String(s.name||"Baddie's Cart").replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
- const hero=el(`<section id="dhero"><div><h2>${t('Welcome to','স্বাগতম')}<br>${name}</h2><p>${t('Fashion, perfume, beauty, chocolate and gadgets, delivered across Bangladesh.','ফ্যাশন, পারফিউম, বিউটি, চকলেট ও গ্যাজেট, সারা বাংলাদেশে ডেলিভারি।')}</p><button type="button" class="btn">${t('Start shopping','কেনাকাটা শুরু করুন')}</button></div><div class="dwin"></div></section>`);
+ const hero=el(`<section id="dhero"><div><h2>${t('Welcome to','স্বাগতম')} <br>${name}</h2><p>${t('Fashion, perfume, beauty, chocolate and gadgets, delivered across Bangladesh.','ফ্যাশন, পারফিউম, বিউটি, চকলেট ও গ্যাজেট, সারা বাংলাদেশে ডেলিভারি।')}</p><button type="button" class="btn">${t('Start shopping','কেনাকাটা শুরু করুন')}</button></div><div class="dwin"></div></section>`);
  if(s.banner){const i=document.createElement('img');i.alt='';if(s.banner.startsWith('db:')){i.dataset.ref=s.banner}else i.src=s.banner;i.onerror=()=>i.remove();hero.querySelector('.dwin').append(i)}
  hero.querySelector('button').onclick=()=>(app.querySelector('.dframe')||app.querySelector('.grid'))?.scrollIntoView({behavior:'smooth'});
  const promo=el(`<div id="dpromo">
@@ -1331,10 +1331,27 @@ seen.observe(document.body,{childList:true,subtree:true,characterData:true});ico
 </script>
 <style>
 /* products first */
-html body:not(.admin) #dhero,html body:not(.admin) #dpromo,html body:not(.admin) #pq,html body:not(.admin) .bar,html body:not(.admin) .catgrid,html body:not(.admin) h2.sec.mid,html body:not(.admin) .hh{display:none}
+html body:not(.admin) #dpromo,html body:not(.admin) #pq,html body:not(.admin) .bar,html body:not(.admin) .catgrid,html body:not(.admin) h2.sec.mid,html body:not(.admin) .hh{display:none}
 html body:not(.admin) .dframe{margin-top:8px}
 html body:not(.admin) h2.sec,html body:not(.admin) .dframe>h2.sec{margin:16px 0 12px}
 @media(min-width:900px){html body #dside a:not([href^="#info"]){display:flex}}
+</style>
+<style>
+/* small welcome banner */
+html body:not(.admin) #dhero{grid-template-columns:minmax(0,1fr) auto;gap:12px;min-height:0;margin-top:10px;padding:16px 24px;border-radius:16px}
+html body #dhero h2{font-size:28px}
+html body #dhero h2 br{display:none}
+html body #dhero h2::first-line{line-height:1.1}
+html body #dhero p{margin:4px 0 10px;max-width:52ch;font-size:14px}
+html body:not(.admin) #dhero .btn{min-height:36px;padding:7px 18px}
+html body #dhero .dwin{display:block;width:150px;aspect-ratio:4/3;margin:0;border-width:4px;border-radius:14px}
+html body #dhero .dwin:not(:has(img)),html body #dhero::after{display:none}
+@media(max-width:640px){
+ html body:not(.admin) #dhero{grid-template-columns:1fr;padding:12px 14px;text-align:left}
+ html body #dhero h2{font-size:21px}
+ html body #dhero p{margin:2px 0 8px;font-size:12px;line-height:1.4}
+ html body #dhero .dwin{display:none}
+}
 </style>
 </body>
 </html>
