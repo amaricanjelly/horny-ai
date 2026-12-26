@@ -763,5 +763,78 @@ run();
 .menu{display:grid;margin:14px 0;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden}
 .menu a,.menu button{display:flex;gap:12px;align-items:center;padding:13px 16px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:#fff;color:var(--ink);font-weight:500;box-shadow:none;transform:none}
 .menu i{font-style:normal;width:30px;height:30px;border-radius:8px;background:var(--blush);color:var(--plum);display:grid;place-items:center}.menu a::after{content:'›';margin-left:auto;color:var(--muted)}
-#refund label{display:grid;gap:4px}</style></body>
+#refund label{display:grid;gap:4px}</style>
+<!-- Baddie's Cart: new design + perfume quiz. Paste just above </body> (after all older code) -->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap');
+:root{--ink:#1c1518;--plum:#5a1a3a;--wine:#2b0d1c;--gold:#a8834a;--blush:#f3ecee;--cream:#fdfcfb;--line:#e9e4e2;--muted:#7d7174;--shadow:0 12px 32px rgba(28,21,24,.09)}
+body{font-family:Manrope,'Hind Siliguri',system-ui,sans-serif}
+h1,h2,h3,.logo{font-family:'Cormorant Garamond','Hind Siliguri',serif}
+body:not(.admin) header{background:var(--cream)}
+body:not(.admin) .logo{font-style:normal;color:var(--ink);font-size:30px}
+body:not(.admin) h2.sec{text-align:left;font-size:clamp(24px,3.4vw,34px);margin:52px 0 20px}
+body:not(.admin) h2.sec::after{margin:8px 0 0;width:36px;background:var(--plum)}
+body:not(.admin) .hh{text-align:left;font-size:clamp(34px,6vw,56px);margin:30px 0 14px}
+:where(body:not(.admin)) button,:where(body:not(.admin)) .btn{border-radius:8px;background:var(--ink);border-color:var(--ink);color:#fff}
+:where(body:not(.admin)) button.alt{background:#fff;color:var(--ink);border-color:var(--line)}
+body:not(.admin) #nq,body:not(.admin) #q{border-radius:8px;background:var(--blush);border-color:transparent}
+body:not(.admin) article{border:0;background:none;border-radius:0;overflow:visible}
+body:not(.admin) article:hover{transform:none;box-shadow:none}
+body:not(.admin) article .ph{aspect-ratio:4/5;border-radius:12px;transition:filter .2s}
+body:not(.admin) article:hover .ph{filter:brightness(.95)}
+body:not(.admin) article .body{padding:10px 2px}
+body:not(.admin) article h3{font:600 14px/1.4 Manrope,'Hind Siliguri',sans-serif}
+body:not(.admin) article .price{color:var(--ink);font-size:16px;font-weight:700}
+body:not(.admin) article small{color:var(--muted)}
+body:not(.admin) article .acts .alt{position:absolute;top:8px;right:8px;width:36px;height:36px;padding:0;border:0;border-radius:50%;box-shadow:var(--shadow)}
+body:not(.admin) .off{background:var(--plum);border-radius:6px}
+body:not(.admin) .catgrid{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;gap:14px;padding-bottom:8px}
+body:not(.admin) .catgrid a{width:132px;flex:none;text-align:left}
+body:not(.admin) .catgrid .round{width:132px;height:132px;border:0;padding:0;border-radius:14px;object-fit:contain}
+body:not(.admin) .catgrid h3{font:600 13px/1.4 Manrope,'Hind Siliguri',sans-serif;margin:8px 0}
+body:not(.admin) footer{background:var(--ink)}
+body:not(.admin) #bnav,body:not(.admin) .prof{background:var(--ink)}body:not(.admin) #bnav a.on{background:#fff;color:var(--ink)}
+#pq{display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between;background:var(--wine);color:#f6e9ee;border-radius:16px;padding:28px;margin:6px 0}
+#pq h2{margin:0;color:#fff;font-size:30px}#pq p{margin:6px 0 0}
+body:not(.admin) #pq button{background:#fff;color:var(--wine);border-color:#fff}
+#pqd{width:min(520px,calc(100% - 24px));max-height:88vh;border:0;border-radius:16px;padding:22px;background:var(--cream);color:var(--ink)}
+#pqd::backdrop{background:rgba(28,21,24,.6)}
+#pqd h2{margin:4px 0 14px}
+.pqo{display:grid;gap:10px}body:not(.admin) #pqd .pqo button{background:#fff;color:var(--ink);border-color:var(--line);text-align:left;padding:14px 16px}
+.pqr{display:flex;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.pqr img{width:70px;height:88px;object-fit:cover;border-radius:10px}
+</style>
+<script>
+(()=>{
+// [question, [answer, words to look for in product name/description]]
+const Q=[
+ ['কার জন্য?',[['ছেলেদের জন্য','men,male,homme,ছেলে,পুরুষ'],['মেয়েদের জন্য','women,female,femme,মেয়ে,নারী'],['দুজনই ব্যবহার করতে পারে','unisex,ইউনিসেক্স']]],
+ ['কেমন ঘ্রাণ পছন্দ?',[['মিষ্টি','sweet,vanilla,caramel,মিষ্টি,ভ্যানিলা'],['ফ্রেশ','fresh,citrus,aqua,lemon,ফ্রেশ,লেবু'],['ফুলের','floral,rose,jasmine,ফুল,গোলাপ'],['গাঢ় ও রাজকীয়','oud,woody,musk,amber,উদ,মাস্ক']]],
+ ['কখন ব্যবহার করবেন?',[['প্রতিদিন','daily,office,day,প্রতিদিন,অফিস'],['অনুষ্ঠান বা রাতে','party,night,wedding,পার্টি,রাত,বিয়ে']]]
+];
+const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')}catch{return{}}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const perfumes=()=>{const C=read('bc_categories');return Object.entries(read('bc_products')).filter(([,p])=>{const c=C[p.cat];return p.visible&&p.stock>0&&c&&c.visible!==false&&/perfume|পারফিউম|আতর|attar/i.test(c.name)})};
+const has=(text,w)=>/^[a-z]+$/.test(w)?new RegExp('\\b'+w+'\\b').test(text):text.includes(w);
+const d=document.createElement('dialog');d.id='pqd';document.body.append(d);
+let step=0,picks=[];
+function show(){
+ const close='<p><button type="button" class="alt" data-pq="close">বন্ধ করুন</button></p>';
+ if(step<Q.length){d.innerHTML=`<small>প্রশ্ন ${step+1} / ${Q.length}</small><h2>${Q[step][0]}</h2><div class="pqo">${Q[step][1].map(([l],i)=>`<button type="button" data-pq="${i}">${l}</button>`).join('')}</div>${close}`;return}
+ const found=perfumes().map(([id,p])=>{const t=(p.title+' '+p.desc).toLowerCase();return {id,p,n:picks.filter(words=>words.split(',').some(w=>has(t,w))).length}}).sort((a,b)=>b.n-a.n).slice(0,3);
+ const head=found.some(x=>x.n)?'আপনার জন্য বাছাই':'আমাদের কিছু পারফিউম';
+ d.innerHTML=`<h2>${head}</h2>${found.map(({id,p})=>`<a class="pqr" href="#p/${esc(id)}" data-pq="close"><img data-ref="${esc(p.images?.[0])}" alt=""><span><b>${esc(p.title)}</b><br>৳${Number(p.price).toLocaleString('en-BD')}</span></a>`).join('')}<p><button type="button" data-pq="again">আবার চেষ্টা করুন</button></p>${close}`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pq]');if(!b)return;const a=b.dataset.pq;
+ if(a==='close')return d.close();
+ if(a==='open'||a==='again'){step=0;picks=[];show();if(!d.open)d.showModal();return}
+ picks[step]=Q[step][1][+a][1];step++;show()});
+addEventListener('hashchange',()=>d.open&&d.close());
+const app=document.getElementById('app');
+function banner(){const h=app.querySelector('.hh');if(!h||document.getElementById('pq')||!perfumes().length)return;
+ h.insertAdjacentHTML('afterend','<div id="pq"><div><h2>আপনার পারফিউম খুঁজে নিন</h2><p>৩টি প্রশ্ন, আর আপনার পছন্দের ঘ্রাণ।</p></div><button type="button" data-pq="open">শুরু করুন</button></div>')}
+new MutationObserver(banner).observe(app,{childList:true});
+banner();
+})();
+</script>
+</body>
 </html>
