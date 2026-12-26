@@ -1183,7 +1183,7 @@ const UI={en:{start:'Opening camera…',place:'Put your face inside the oval',on
 bn:{start:'ক্যামেরা চালু হচ্ছে…',place:'ডিম্বাকৃতির ভেতরে মুখ রাখুন',one:'শুধু একটি মুখ রাখুন',near:'একটু কাছে আসুন',far:'একটু পেছনে যান',center:'মুখ মাঝখানে রাখুন',dark:'আরও আলো দরকার। স্ক্রিনের ব্রাইটনেস বাড়ান',hold:'দারুণ! স্থির থাকুন…',busy:['আপনার ত্বক দেখা হচ্ছে…','সমস্যা খোঁজা হচ্ছে…','রুটিন তৈরি হচ্ছে…','পণ্য মেলানো হচ্ছে…'],nocam:'ক্যামেরা খোলেনি। ক্যামেরার অনুমতি দিন।',manual:'অটো স্ক্যান চালু হয়নি। "স্ক্যান করুন" চাপুন।',fail:'স্ক্যান হয়নি: ',go:'স্ক্যান করুন',again:'আবার স্ক্যান',on:'💡 আলো: চালু',off:'💡 আলো: বন্ধ',note:'স্ক্যান নিজে থেকে শুরু হয় এবং আপনার ছবি Google AI-তে পাঠায়। শুধু ১৮+। এটি রূপচর্চার পরামর্শ, চিকিৎসা নয়। গর্ভবতী হলে, অ্যালার্জি বা চিকিৎসা চললে আগে ডাক্তার দেখান।',skin:'আমার সমস্যা',prod:'পণ্য',rout:'রুটিন',type:'ত্বকের ধরন',none:'ত্বকে স্পষ্ট কোনো সমস্যা দেখা যায়নি।',nop:'এখন মিল আছে এমন পণ্য স্টকে নেই।',am:'☀️ সকাল',pm:'🌙 রাত',wk:'📅 সাপ্তাহিক',buy:'এখনই কিনুন',add:'কার্টে যোগ করুন',size:'সাইজ বাছুন'}};
 let lang='en';try{lang=localStorage.bc_lang==='bn'?'bn':'en'}catch{}
 let quiz,stream,ready,det,timer,talk,run=0,state='start',extra='',result,tab='skin';
-const T=k=>UI[lang][k],L=x=>x&&typeof x==='object'?x[lang]||x.en||'':x||'';
+const T=k=>UI[lang][k],L=x=>x&&typeof x==='object'?x[lang]||x.en||x.bn||'':x||'';
 function say(k,e=''){state=k;extra=e;msg.textContent=(Array.isArray(T(k))?T(k)[0]:T(k))+e}
 function labels(){d.querySelectorAll('[data-lang2]').forEach(b=>b.classList.toggle('on',b.dataset.lang2===lang));
  go.textContent=T('go');$('#snote').textContent=T('note');$('#slight').textContent=T(d.classList.contains('lit')?'on':'off');say(state,extra);if(quiz)quiz();if(result)render()}
@@ -1200,26 +1200,26 @@ async function watch(id){
    if(all.length>1)k='one';else if(b){const x=(b.originX+b.width/2)/w,y=(b.originY+b.height/2)/h,size=b.width/Math.min(w,h);
     k=size<.38?'near':size>.9?'far':x<.32||x>.68||y<.25||y>.72?'center':bright()<80?'dark':'hold'}
    dots.innerHTML=all.length===1?(face.keypoints||[]).map(p=>`<i style="left:${p.x*100}%;top:${p.y*100}%"></i>`).join(''):'';
-   hits=k==='hold'?hits+1:0;cam.classList.toggle('ok',k==='hold');bar.style.width=Math.min(100,hits/7*100)+'%';say(k);
-   if(hits>=7){clearInterval(timer);scan()}},250)}
+   hits=k==='hold'?hits+1:0;cam.classList.toggle('ok',k==='hold');bar.style.width=Math.min(100,hits/3*100)+'%';say(k);
+   if(hits>=3){clearInterval(timer);scan()}},250)}
  catch(e){console.warn(e);det=null;if(id===run)say('manual')}}
 async function open(){const id=++run;reset();d.classList.add('lit');state='start';extra='';go.disabled=true;labels();if(!d.open)d.show();
  try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}}});
   if(id!==run)return s.getTracks().forEach(t=>t.stop());
   stream=s;video.srcObject=s;await video.play();cam.style.setProperty('--ar',video.videoWidth/video.videoHeight||.75);
-  go.disabled=false;say('place');ready??=setup();ready.catch(()=>ready=null);watch(id)}
+  go.disabled=false;say('place');ready??=setup();ready.catch(()=>ready=null);watch(id);setTimeout(()=>{if(id===run)scan()},2500)}
  catch{if(id===run)say('nocam')}}
 async function setup(){const [core,check,ai,db]=await Promise.all(['app','app-check','ai','database'].map(n=>import(V+n+'.js')));
  const app=core.getApp();
  check.initializeAppCheck(app,{provider:new check.ReCaptchaEnterpriseProvider(RECAPTCHA_KEY),isTokenAutoRefreshEnabled:true});
- const make=(name,deep)=>ai.getGenerativeModel(ai.getAI(app,{backend:new ai.GoogleAIBackend()}),{model:name,generationConfig:{responseMimeType:'application/json',...(deep?{thinkingConfig:{thinkingLevel:'HIGH'}}:{})}});
+ const make=(name,deep)=>ai.getGenerativeModel(ai.getAI(app,{backend:new ai.GoogleAIBackend()}),{model:name,generationConfig:{responseMimeType:'application/json',...(deep?{thinkingConfig:{thinkingLevel:'LOW'}}:{})}});
  return {model:make('gemini-3.8-flash',true),backup:make('gemini-3.5-flash-lite'),get:async p=>(await db.get(db.ref(db.getDatabase(app),p))).val()||{}}}
 async function scan(){if(!stream||go.disabled||!video.videoWidth)return;
  const id=run;clearInterval(timer);go.disabled=true;
  const k=Math.min(1,1280/Math.max(video.videoWidth,video.videoHeight));shot.width=video.videoWidth*k;shot.height=video.videoHeight*k;shot.getContext('2d').drawImage(video,0,0,shot.width,shot.height);
  shot.hidden=false;cam.classList.add('ok','busy');bar.style.width='100%';say('busy');
  const snap=()=>{const c=document.createElement('canvas');c.width=shot.width;c.height=shot.height;c.getContext('2d').drawImage(video,0,0,c.width,c.height);return {inlineData:{mimeType:'image/jpeg',data:c.toDataURL('image/jpeg',.92).split(',')[1]}}};
- const frames=[snap()];for(let i=0;i<2;i++){await new Promise(r=>setTimeout(r,300));if(id!==run||!stream)return;frames.push(snap())}
+ const frames=[snap()];for(let i=0;i<2;i++){await new Promise(r=>setTimeout(r,100));if(id!==run||!stream)return;frames.push(snap())}
  let n=0;talk=setInterval(()=>msg.textContent=T('busy')[++n%4],1800);
  try{ready??=setup();const {model,backup,get}=await ready;const [P,C]=await Promise.all([get('products'),get('categories')]);
   const stock=Object.entries(P).filter(([,p])=>p.visible&&p.stock>0&&C[p.cat]?.visible!==false&&/skin|beauty|cream|face|cosmetic|স্কিন|বিউটি|ত্বক|ক্রিম/i.test(C[p.cat]?.name)).map(([id,p])=>({id,title:p.title,desc:String(p.desc).slice(0,300),price:p.price}));
@@ -1229,16 +1229,17 @@ If there is not one clear adult face in good light, set ok false and explain in 
 Products: ${JSON.stringify(stock)}`;
   const input=[prompt+`
 You get 3 photos of the same face taken a moment apart. Check forehead, nose, each cheek, chin and under-eyes one by one for acne, marks, dark spots, redness, oiliness, dryness, visible pores and dark circles. Report an issue only if it shows in at least 2 photos and is not a shadow, glare or camera noise. In each note say how sure you are (sure or not sure). You may list up to 5 issues.`,...frames];
-  const gen=async x=>{try{return JSON.parse((await model.generateContent(x)).response.text())}catch(e){console.warn(e);return JSON.parse((await backup.generateContent(x)).response.text())}};
-  const first=await gen([`You are a careful cosmetic skincare advisor, not a doctor. Look at these 3 photos of one face. Reply as JSON {"ok":boolean,"message":TEXT,"questions":[{"q":TEXT,"options":[TEXT]}]} where TEXT is {"en":"very simple English","bn":"simple Bangla"}. If there is not one clear adult face, set ok false. Otherwise ask 12 deep, specific questions (triggers, how skin reacts over a day and across seasons, how marks heal, shaving or makeup, cleansing habits, sunscreen use, past products that helped or harmed). Ask sharp questions a skin specialist would ask THIS person, built from what is visible in THESE photos (name the area, e.g. the spots on your left cheek, the shine on your nose). No generic list, and never ask about budget, money, sleep hobbies or anything unrelated to the face and skin. Must include: how the skin normally feels, which products they use now, their current morning and night routine, how long each visible concern has been there and what makes it worse. Then one question for age (under 18 or 18+) and one for allergies, pregnancy or skin medicines. Each question has 3 to 5 short likely answers in "options"; the person can also write their own.`,...frames]);
+  const gen=async(x,fast)=>{const [a,b]=fast?[backup,model]:[model,backup];const ask=async m=>JSON.parse((await m.generateContent([...x,`Write every TEXT with only the "${lang}" key, to save time.`])).response.text());try{return await ask(a)}catch(e){console.warn(e);return ask(b)}};
+  d.classList.remove('lit');d.classList.add('done');out.innerHTML=`<p style="text-align:center;padding:60px 0;font-size:20px">${T('busy')[0]}</p>`;
+  const first=await gen([`You are a careful cosmetic skincare advisor, not a doctor. Look at these 3 photos of one face. Reply as JSON {"ok":boolean,"message":TEXT,"questions":[{"q":TEXT,"options":[TEXT]}]} where TEXT is {"en":"very simple English","bn":"simple Bangla"}. If there is not one clear adult face, set ok false. Otherwise ask 8 deep, specific questions (triggers, how skin reacts over a day and across seasons, how marks heal, shaving or makeup, cleansing habits, sunscreen use, past products that helped or harmed). Ask sharp questions a skin specialist would ask THIS person, built from what is visible in THESE photos (name the area, e.g. the spots on your left cheek, the shine on your nose). No generic list, and never ask about budget, money, sleep hobbies or anything unrelated to the face and skin. Must include: how the skin normally feels, which products they use now, their current morning and night routine, how long each visible concern has been there and what makes it worse. Then one question for age (under 18 or 18+) and one for allergies, pregnancy or skin medicines. Each question has 3 to 5 short likely answers in "options"; the person can also write their own.`,...frames],true);
   if(id!==run)return;clearInterval(talk);cam.classList.remove('busy');
-  if(!first.ok){msg.textContent=L(first.message);stop();go.disabled=false;go.textContent=T('again');return}
+  if(!first.ok){d.classList.remove('done');msg.textContent=L(first.message);stop();go.disabled=false;go.textContent=T('again');return}
   stop();d.classList.remove('lit');d.classList.add('done');
   const answers=await new Promise(done=>{const picked={};
    quiz=()=>{out.innerHTML=`<form id="skinq"><div class="hero2"><h2>${lang==='bn'?'আপনার ত্বক, আপনার রুটিন':'Your skin. Your routine.'}</h2><p>${lang==='bn'?'প্রতিটা উত্তর আপনার রেজাল্টকে আরও আপনার মতো করে।':'Every answer makes your result more personal.'}</p></div>${first.questions.map((x,i)=>`<div class="box"><b>${i+1}. ${esc(L(x.q))}</b><div class="pb">${x.options.map(o=>`<button type="button" class="alt" data-fill="${i}">${esc(L(o))}</button>`).join('')}</div><textarea name="q${i}" rows="2" maxlength="300" required style="width:100%;margin-top:8px" placeholder="${lang==='bn'?'নিজের মতো লিখুন':'Write your own answer'}">${esc(picked['q'+i]||'')}</textarea></div>`).join('')}<p style="text-align:center"><button>${lang==='bn'?'আমার এক্সক্লুসিভ রেজাল্ট দেখুন':'Unlock my personal result'}</button></p></form>`;
     const form=out.firstChild;form.oninput=e=>picked[e.target.name]=e.target.value;
     form.onclick=e=>{const b=e.target.closest('[data-fill]');if(!b)return;const t=form['q'+b.dataset.fill];t.value=t.value.trim()?t.value+', '+b.textContent:b.textContent;picked[t.name]=t.value};
-    form.onsubmit=e=>{e.preventDefault();e.stopPropagation();quiz=null;done(first.questions.map((x,i)=>x.q.en+' => '+JSON.stringify(picked['q'+i])))}};
+    form.onsubmit=e=>{e.preventDefault();e.stopPropagation();quiz=null;done(first.questions.map((x,i)=>L(x.q)+' => '+JSON.stringify(picked['q'+i])))}};
    quiz();d.scrollTop=0});
   if(id!==run)return;out.innerHTML=`<p style="text-align:center;padding:40px 0">${lang==='bn'?'আপনার উত্তর মিলিয়ে দেখা হচ্ছে…':'Checking your answers…'}</p>`;
   const r=await gen([input[0]+`
