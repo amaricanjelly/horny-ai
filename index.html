@@ -1180,10 +1180,10 @@ Products: ${JSON.stringify(stock)}`;
  msg.textContent='Your results';
  const rt=(t,a)=>a?.length?`<h3>${t}</h3><ol>${a.map(x=>`<li><b>${esc(x.step)}</b> · ${esc(x.when)}<br><small>${esc(x.why)}</small></li>`).join('')}</ol>`:'';
  const card=([x,p])=>{const full=P[p.id];return `<div class="pc"><a href="#p/${esc(p.id)}"><img data-ref="${esc(full.images?.[0])}" alt="${esc(p.title)}"></a><div><b>${esc(p.title)}</b><div class="price">৳${Number(p.price)}</div><small>${esc(x.why)}<br>${esc(x.use)}</small><div class="pb">${String(full.sizes||'').trim()?`<a class="btn" href="#p/${esc(p.id)}">Choose size</a>`:`<button type="button" data-a="buy" data-id="${esc(p.id)}">Buy now</button><button type="button" class="alt" data-a="add" data-id="${esc(p.id)}">Add to cart</button>`}</div></div></div>`};
- out.innerHTML=`<div class="tabs"><button type="button" class="on" data-tab="prod">Products</button><button type="button" data-tab="rout">Routine</button><button type="button" data-tab="skin">My skin</button></div>
- <div data-pane="prod">${picks.map(card).join('')||'<p>No matching product in stock right now.</p>'}</div>
+ out.innerHTML=`<div class="tabs"><button type="button" class="on" data-tab="skin">My Problems</button><button type="button" data-tab="prod">Products</button><button type="button" data-tab="rout">Routine</button></div>
+ <div data-pane="prod" hidden>${picks.map(card).join('')||'<p>No matching product in stock right now.</p>'}</div>
  <div data-pane="rout" hidden>${rt('☀️ Morning',r.morning)}${rt('🌙 Night',r.night)}${rt('📅 Weekly',r.weekly)}</div>
- <div data-pane="skin" hidden><b>Skin type: ${esc(r.skinType)}</b>${(r.issues||[]).map(x=>`<p><b>${esc(x.name)}</b> <span class="tag">${esc(x.level)}</span><br>${esc(x.area)}: ${esc(x.note)}</p>`).join('')}${r.seeDoctor?`<p class="warn">${esc(r.seeDoctor)}</p>`:''}</div>`;
+ <div data-pane="skin"><div class="box"><b>Skin type: ${esc(r.skinType)}</b></div>${r.issues?.length?'':'<p>No clear skin problem seen.</p>'}${(r.issues||[]).map(x=>`<p class="box"><b>${esc(x.name)}</b> <span class="tag">${esc(x.level)}</span><br>${esc(x.area)}: ${esc(x.note)}</p>`).join('')}${r.seeDoctor?`<p class="warn">${esc(r.seeDoctor)}</p>`:''}</div>`;
  stop();d.classList.add('done');d.scrollTop=0}
  catch(e){console.error(e);ready=null;msg.textContent='Scan failed: '+String(e.code||e.message||e).slice(0,220)}
  finally{go.disabled=false;video.play().catch(()=>{});go.textContent='Scan again'}};
