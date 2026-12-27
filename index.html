@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Baddie's Cart | Online shopping for everyone in Bangladesh</title>
-<link rel="canonical" href="https://amaricanjelly.github.io/horny-ai/">
+<link rel="canonical" href="https://baddiescart.web.app/">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" href="icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -12,10 +12,10 @@
 <meta property="og:site_name" content="Baddie's Cart">
 <meta property="og:title" content="Baddie's Cart | Online shopping in Bangladesh">
 <meta property="og:description" content="Shop fashion, perfume, beauty, chocolate and gadgets. Log in with Google to track your orders.">
-<meta property="og:url" content="https://amaricanjelly.github.io/horny-ai/">
-<meta property="og:image" content="https://amaricanjelly.github.io/horny-ai/og.png">
+<meta property="og:url" content="https://baddiescart.web.app/">
+<meta property="og:image" content="https://baddiescart.web.app/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "OnlineStore", "name": "Baddie's Cart", "url": "https://amaricanjelly.github.io/horny-ai/", "logo": "https://amaricanjelly.github.io/horny-ai/logo.png"}, {"@type": "WebSite", "name": "Baddie's Cart", "url": "https://amaricanjelly.github.io/horny-ai/"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "OnlineStore", "name": "Baddie's Cart", "url": "https://baddiescart.web.app/", "logo": "https://baddiescart.web.app/logo.png"}, {"@type": "WebSite", "name": "Baddie's Cart", "url": "https://baddiescart.web.app/"}]}</script>
 
 <meta name="description" content="Shop fashion, perfume, beauty, chocolate and gadgets. Log in with Google to track your orders.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -162,7 +162,11 @@ form .opt input[type=radio]{width:18px;height:18px;margin:0;padding:0;accent-col
   <div id="cats"></div>
  </nav>
 </header>
-<main id="app" aria-live="polite">Loading the shop…</main>
+<main id="app" aria-live="polite"><h1>Baddie's Cart: Online Shopping in Bangladesh</h1>
+<p>Baddie's Cart is an online shop for fashion, beauty, skincare, perfume, chocolate and gadgets, serving customers across Bangladesh.</p>
+<h2>Shop by category</h2><p>Men's and women's fashion, shoes, bags, watches, jewellery, perfume, beauty and skincare, chocolate, electronics and gifts.</p>
+<h2>Delivery and returns</h2><p>Standard delivery takes 5–7 days (৳90). Fast delivery takes 2–3 days (৳140). Return or refund requests are accepted within 7 days for damaged or wrong items.</p>
+<p>অনলাইনে ফ্যাশন, পারফিউম, স্কিনকেয়ার, চকলেট ও গ্যাজেট কিনুন, সারা বাংলাদেশে ডেলিভারি।</p></main>
 <footer><div class="in">
  <p><a href="#info/about">About</a><a href="#info/contact">Contact</a><a href="#info/delivery">Delivery</a><a href="#info/returns">Returns</a><a href="#info/privacy">Privacy</a><a href="#info/terms">Terms</a></p>
  <div id="copy">© <span id="yr"></span> Baddie's Cart</div>
@@ -599,6 +603,8 @@ const onUser=u=>{user=u;authKnown=true;authDone();subs.forEach(f=>f());subs=[];c
    new Promise(done=>subs.push(D.onValue(D.query(R('orders'),D.orderByChild('uid'),D.equalTo(u.uid)),s=>{orders=s.val()||{};done();refresh('live')},()=>{toast('Cannot load your orders');done()})))])})();
  ready.then(()=>{run(render);seed();setTimeout(scratchCard,1200)})};
 $('#yr').textContent=new Date().getFullYear();
+// first visit: read the public shop data over plain HTTPS, so products show even without a live connection
+Promise.all(Object.keys(apply).map(async p=>{if(saved[p])return;try{const r=await fetch(FIREBASE.databaseURL+'/'+p+'.json');if(!r.ok||got[p])return;const v=await r.json()||{};apply[p](v);got[p]=loaded=true;localStorage.setItem('bc_'+p,JSON.stringify(v))}catch{}})).then(()=>{if(loaded)run(render)});
 if(loaded)run(render);
 await run(async()=>{const [core,a,d]=await Promise.all(['app','auth','database'].map(n=>import(V+n+'.js')));
  const app=core.initializeApp(FIREBASE);A=a;D=d;auth=A.getAuth(app);db=D.getDatabase(app);fbDone();
