@@ -513,6 +513,16 @@ html body #scan.lit[open]{background:#fff}
 </style>
 <style>html body:not(.admin) .dframe>h2.sec{display:none}html body:not(.admin) .dframe{margin-top:18px}</style>
 <style>body:not(.admin) main{min-height:100vh}</style>
+<style>.ocard{display:grid;gap:14px;max-width:720px}.ocard small{display:block;color:var(--muted);font-size:12px}.ocard p{margin:0}
+.oh{display:flex;justify-content:space-between;align-items:center;gap:10px}.oh b{font-size:17px}
+.ost{border-radius:99px;padding:4px 14px;font-size:13px;font-weight:700;background:#fdf0d5;color:#7a5200}.ost.s-Confirmed,.ost.s-Processing,.ost.s-Shipped{background:#e3ecfa;color:#1f4a86}.ost.s-Delivered{background:#e2f1e4;color:#1f6b32}.ost.s-Cancelled{background:#fbe4e4;color:#9c2222}
+.otl{display:flex;list-style:none;margin:0;padding:0}.otl li{flex:1;min-width:0;position:relative;text-align:center;font-size:11px;color:var(--muted)}
+.otl li+li::before{content:'';position:absolute;top:13px;right:50%;width:100%;height:3px;background:var(--line)}.otl li.done+li.done::before{background:#66664a}
+.otl i{position:relative;z-index:1;display:grid;place-items:center;width:28px;height:28px;margin:0 auto 6px;border-radius:50%;background:#fff;border:2px solid var(--line);font-style:normal;font-weight:700}
+.otl li.done i{background:#66664a;border-color:#66664a;color:#fff}.otl li.now{color:var(--ink);font-weight:700}.otl li span{display:block;overflow-wrap:anywhere}
+.oi{display:flex;gap:12px;align-items:center}.oi img{width:56px;height:68px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--line)}.oi span{flex:1;min-width:0}
+.osum{border-top:1px solid var(--line);padding-top:10px}.osum div{display:flex;justify-content:space-between;gap:10px}.osum .ot{font-weight:700;font-size:18px;margin-top:4px}
+.oinfo{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.oinfo>div{background:var(--blush);border-radius:12px;padding:12px;overflow-wrap:anywhere}.oinfo b,.oinfo span{display:block}</style>
 </head>
 <body>
 <header>
@@ -644,7 +654,22 @@ function scratchCard(){if(reward()||isAdmin||(user&&myOrders().length)||document
  c.onpointerdown=e=>{down=true;c.setPointerCapture(e.pointerId);rub(e)};c.onpointermove=rub;c.onpointerup=()=>down=false;
  d.querySelector('button').onclick=()=>d.remove();d.onclose=()=>d.remove()}
 
+/* ---------- order card shown to the customer ---------- */
+const ORDER_MSG={Pending:'We received your order and will confirm it soon.',Confirmed:'Your order is confirmed.',Processing:'We are packing your order.',Shipped:'Your order is on the way.',Delivered:'Your order has been delivered. Thank you!',Cancelled:'This order was cancelled.'};
+function myOrderCard(id,o){
+ const at=STATUS.indexOf(o.status),off=o.status==='Cancelled';
+ const pay1=o.payStatus==='Pending'?'Waiting for payment check':o.payStatus==='COD'?'Pay when you receive it':'Payment verified';
+ const rows=list(o.items).map(([k,i])=>`<div class="oi">${pic(P[i.pid||k]?.images?.[0])}<span><b>${esc(i.title)}</b><small>${i.size?esc(i.size)+' · ':''}${+i.qty} × ${tk(i.price)}</small></span><b>${tk(i.price*i.qty)}</b></div>`).join('');
+ return `<div class="box ocard"><div class="oh"><div><b>Order #${esc(id.slice(-6).toUpperCase())}</b><small>${when(o.created)}</small></div><span class="ost s-${esc(o.status)}">${esc(o.status)}</span></div>
+ <p class="omsg">${ORDER_MSG[o.status]||''}</p>
+ ${off?'':`<ol class="otl">${STATUS.map((x,n)=>`<li class="${n<=at?'done':''}${n===at?' now':''}"><i>${n<=at?'✓':n+1}</i><span>${x}</span></li>`).join('')}</ol>`}
+ ${rows}
+ <div class="osum"><div><span>Delivery charge</span><span>${tk(o.delivery)}</span></div>${o.discount?`<div><span>Discount</span><span>−${tk(o.discount)}</span></div>`:''}${o.gift?`<div><span>Free gift</span><span>${esc(o.gift)}</span></div>`:''}<div class="ot"><span>Total</span><span>${tk(total(o))}</span></div></div>
+ <div class="oinfo"><div><small>Payment</small><b>${methods[o.method]||esc(o.method)}</b><span>${pay1}</span>${o.trx?`<span>TrxID: ${esc(o.trx)}</span>`:''}</div><div><small>Delivery address</small><b>${esc(o.name)}</b><span>${esc(o.phone)}</span><span>${esc(o.address)}, ${esc(o.area)}, ${esc(o.district)}</span></div></div>
+ ${o.status==='Pending'?`<p><button class="alt" data-a="cancel" data-id="${esc(id)}">Cancel order</button></p>`:''}</div>`}
+
 function orderBox(id,o,forAdmin){
+ if(!forAdmin)return myOrderCard(id,o);
  const items=list(o.items).map(([k,i])=>{const now=P[i.pid||k]?.price;return `${esc(i.title)}${i.size?' ['+esc(i.size)+']':''} × ${+i.qty} (${tk(i.price)})${forAdmin&&o.status==='Pending'&&now!==undefined&&now!==i.price?` <span class="warn">⚠ current price ${tk(now)}</span>`:''}`}).join('<br>');
  const wa=/^01\d{9}$/.test(o.phone)?` · <a href="https://wa.me/88${o.phone}" target="_blank" rel="noopener">WhatsApp</a>`:'';
  return `<div class="box"><div class="row"><b class="grow">Order ${esc(id)}</b><span class="tag">${esc(o.status)}</span></div><small>${when(o.created)}</small>
@@ -970,7 +995,7 @@ async function recordLogin(u){
 const onUser=u=>{user=u;authKnown=true;authDone();subs.forEach(f=>f());subs=[];cart={};wish={};orders={};users={};reports={};isAdmin=isAdminUser(u);support={};sup.close();supBtn.classList.remove('new');
  ready=(async()=>{if(!u)return;
   const listen=(path,fn)=>new Promise(done=>subs.push(D.onValue(R(path),s=>{fn(s.val()||{});done();refresh('live')},()=>{toast('Permission denied for '+path+': publish database.rules.json');done()})));
-  if(isAdmin){listen('orders',v=>orders=v);listen('users',v=>users=v);listen('support',v=>support=v);listen('reports',v=>reports=v);return}
+  if(isAdmin){listen('cart/'+u.uid,v=>cart=v);listen('wishlists/'+u.uid,v=>wish=v);listen('orders',v=>orders=v);listen('users',v=>users=v);listen('support',v=>support=v);listen('reports',v=>reports=v);return}
   recordLogin(u).catch(e=>console.error(e));
   listen('support/'+u.uid,v=>{support={[u.uid]:v};paintChat()});
   await Promise.all([listen('cart/'+u.uid,v=>cart=v),listen('wishlists/'+u.uid,v=>wish=v),
@@ -1118,6 +1143,16 @@ Continue as guest|গেস্ট হিসেবে চালিয়ে য�
 Guest|গেস্ট
 Login|লগইন
 ভেরিফাই|Verify
+We received your order and will confirm it soon.|আমরা আপনার অর্ডার পেয়েছি, শিগগিরই কনফার্ম করব।
+Your order is confirmed.|আপনার অর্ডার কনফার্ম হয়েছে।
+We are packing your order.|আপনার অর্ডার প্যাক করা হচ্ছে।
+Your order is on the way.|আপনার অর্ডার রাস্তায় আছে।
+Your order has been delivered. Thank you!|আপনার অর্ডার পৌঁছে গেছে। ধন্যবাদ!
+This order was cancelled.|এই অর্ডারটি বাতিল হয়েছে।
+Waiting for payment check|পেমেন্ট যাচাই বাকি
+Pay when you receive it|পণ্য হাতে পেয়ে টাকা দিন
+Payment verified|পেমেন্ট যাচাই হয়েছে
+Delivery address|ডেলিভারির ঠিকানা
 Tap Payment.|Payment -এ ক্লিক করুন।
 Make payment to this number.|এই নম্বরে পেমেন্ট করুন।
 After payment, copy the Transaction ID.|পেমেন্ট করে ট্রানজ্যাকশন আইডি কপি করুন।
