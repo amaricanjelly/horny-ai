@@ -479,21 +479,7 @@ html body:not(.admin) h2.sec,html body:not(.admin) .dframe>h2.sec{margin:16px 0 
 @media(min-width:900px){html body #dside a:not([href^="#info"]){display:flex}}
 </style>
 <style>
-/* small welcome banner */
-html body:not(.admin) #dhero{grid-template-columns:minmax(0,1fr) auto;gap:12px;min-height:0;margin-top:10px;padding:16px 24px;border-radius:16px}
-html body #dhero h2{font-size:28px}
-html body #dhero h2 br{display:none}
-html body #dhero h2::first-line{line-height:1.1}
-html body #dhero p{margin:4px 0 10px;max-width:52ch;font-size:14px}
-html body:not(.admin) #dhero .btn{min-height:36px;padding:7px 18px}
-html body #dhero .dwin{display:block;width:150px;aspect-ratio:4/3;margin:0;border-width:4px;border-radius:14px}
-html body #dhero .dwin:not(:has(img)),html body #dhero::after{display:none}
-@media(max-width:640px){
- html body:not(.admin) #dhero{grid-template-columns:1fr;padding:12px 14px;text-align:left}
- html body #dhero h2{font-size:21px}
- html body #dhero p{margin:2px 0 8px;font-size:12px;line-height:1.4}
- html body #dhero .dwin{display:none}
-}
+#dbanner{margin-top:10px}
 </style>
 <style>
 #sres .hero2{margin:14px 0;padding:22px 18px;border-radius:20px;text-align:center;background:linear-gradient(135deg,#2f3022,#66664a);color:#fff;border:1px solid #c9b27c}
@@ -1255,12 +1241,10 @@ new MutationObserver(sidebar).observe(logo,{childList:true});
 sidebar();
 const find=re=>{const c=Object.entries(read('bc_categories')).find(([,c])=>c.visible!==false&&re.test(c.name));return c?'#c/'+c[0]:'#'};
 function home(){
- const h=app.querySelector('.hh');if(!h||document.getElementById('dhero'))return;
+ const h=app.querySelector('.hh');if(!h||document.getElementById('dbanner'))return;
  const s=read('bc_storeSettings'),bn=localStorage.getItem('bc_lang')==='bn',t=(e,b)=>bn?b:e;
  const name=String(s.name||"Baddie's Cart").replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
- const hero=el(`<section id="dhero"><div><h2>${t('Welcome to','স্বাগতম')} <br>${name}</h2><p>${t('Fashion, perfume, beauty, chocolate and gadgets, delivered across Bangladesh.','ফ্যাশন, পারফিউম, বিউটি, চকলেট ও গ্যাজেট, সারা বাংলাদেশে ডেলিভারি।')}</p><button type="button" class="btn">${t('Start shopping','কেনাকাটা শুরু করুন')}</button></div><div class="dwin"></div></section>`);
- if(s.banner){const i=document.createElement('img');i.alt='';if(s.banner.startsWith('db:')){i.dataset.ref=s.banner}else i.src=s.banner;i.onerror=()=>i.remove();hero.querySelector('.dwin').append(i)}
- hero.querySelector('button').onclick=()=>(app.querySelector('.dframe')||app.querySelector('.grid'))?.scrollIntoView({behavior:'smooth'});
+ const hero=el(`<section id="dbanner"><img src="https://cdn.photo2url.com/uploads/2026/12/5dfb6341-6866-41ee-8b88-749926e578f4.png" alt="${name}" style="display:block;width:100%;height:auto;border-radius:16px"></section>`);
  const promo=el(`<div id="dpromo">
  <div class="dtile"><h3>${t('Perfume corner','পারফিউম কর্নার')}</h3><span>${t('Find your scent','আপনার সুগন্ধ খুঁজুন')}</span><a href="${find(/perfume|পারফিউম/i)}">${t('Shop perfume','পারফিউম দেখুন')}</a></div>
  <div class="dtile light"><h3>${t('Need help?','সাহায্য লাগবে?')}</h3><span>${t('Ask us about your order','অর্ডার নিয়ে জিজ্ঞেস করুন')}</span><button type="button" data-a="support">${t('Chat with us','চ্যাট করুন')}</button></div>
@@ -1429,29 +1413,5 @@ new MutationObserver(icons).observe(document.body,{childList:true,subtree:true,c
 
 
 <style>.stats{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))!important}.stat{min-width:0}.stat b{font-size:clamp(20px,2vw,26px)!important;white-space:nowrap}html body .stat b{font-family:"Manrope",system-ui,"Segoe UI",sans-serif!important;font-weight:700!important;font-variant-numeric:lining-nums tabular-nums!important;letter-spacing:-.02em;color:#1f2328!important;margin-top:6px;line-height:1.2}html body .chart>div{font-size:14px;font-weight:600;min-width:0}html body .chart span{font-size:clamp(10px,1.3vw,15px)!important;font-weight:700;color:#1f2328;white-space:nowrap}html body .stat{container-type:inline-size;overflow:hidden}html body .stat b{font-size:clamp(14px,12cqi,26px)!important}html body .chart span{font-family:"Manrope",system-ui,sans-serif;font-variant-numeric:lining-nums tabular-nums}</style>
-<!-- New Year 2027 banner -->
-<style>
-#ny27{margin:0 0 18px;text-align:center}
-#ny27 .nyb{background:linear-gradient(120deg,#F8F4EF,#E8C8C8);border:1px solid #EADDD9;border-radius:18px;padding:34px 16px;color:#57443F}
-#ny27 h2{margin:0 0 6px;font-size:clamp(24px,6vw,46px);color:#9A5F66}
-#ny27 p{margin:6px 0;color:#57443F}
-#ny27 button{margin-top:12px;background:#9A5F66;color:#fff;border:0;border-radius:999px;padding:11px 26px;font-weight:700;cursor:pointer}
-</style>
-<script>
-(()=>{
-const app=document.getElementById('app');if(!app)return;
-const html='<div class="nyb"><h2>Happy New Year 2027 ✨</h2><p>New Year, New Collection</p><button type="button">Shop Now</button></div><p>Start 2027 in style. Explore fashion, beauty, perfume and gifts at Baddie’s Cart.</p>';
-function show(){
- const home=location.hash===''||location.hash==='#',old=document.getElementById('ny27'),hero=app.querySelector('.hh');
- if(!home||!hero){if(old)old.remove();return}
- if(old)return;
- const s=document.createElement('section');s.id='ny27';s.innerHTML=html;
- s.querySelector('button').onclick=()=>scrollBy({top:s.offsetHeight+300,behavior:'smooth'});
- hero.before(s);
-}
-new MutationObserver(show).observe(app,{childList:true,subtree:true});
-addEventListener('hashchange',show);show();
-})();
-</script>
 </body>
 </html>
