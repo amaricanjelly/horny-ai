@@ -824,6 +824,15 @@ function prodForm(id){const p=P[id]||{visible:true};pics=[...(p.images||[])];ret
 let myEdit=null;
 const myList=()=>list(P).filter(([,p])=>p.uid===user.uid).map(([id,x])=>`<div class="row box">${pic(x.images?.[0])}<span class="grow">${esc(x.title)}<br>${tk(x.price)}, stock ${+x.stock}${x.visible?'':', hidden'}</span><button data-a="myEdit" data-id="${id}">Edit</button><button class="alt" data-a="delMine" data-id="${id}">Delete</button></div>`).join('')||'<p>You have not added any products yet.</p>';
 
+/* ---------- SIMULATED OVERVIEW FIGURES: demo only, never read from or saved to Firebase ---------- */
+const SIM_TODAY=[243,143,147,763,1548,2327];
+// Same value for the whole Asia/Dhaka day, on every device and after every refresh; never the same as the day before
+function simOverview(now=Date.now()){
+ const [y,m,d]=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(now).split('-').map(Number);
+ let i=0;for(let n=Date.UTC(2027,0,1)/864e5,end=Date.UTC(y,m-1,d)/864e5;n<=end;n++)i=(i+1+(Math.imul(n,2654435761)>>>16)%5)%SIM_TODAY.length;
+ const today=SIM_TODAY[i],part=p=>Math.round(today*p/100);
+ return {orders:46823,today,pending:part(10),deliveredToday:part(60),delivered:part(70),cancelled:2743,users:91713,loggedIn:4596}}
+
 function admin(el,editId){
  if(!isAdminUser(user)){el.innerHTML='<div class="box" style="max-width:420px;margin:80px auto;text-align:center"><h2 style="margin-top:0">🔒 Admin</h2><form id="gate"><input name="pw" type="password" placeholder="Password" autocomplete="current-password" required><button>Open admin panel</button></form><p><a href="#">← Back to shop</a></p></div>';el.querySelector('input').focus();return}
  editing=editId||null;
@@ -840,7 +849,8 @@ function admin(el,editId){
   const top=Object.values(sold).sort((a,b)=>b.qty-a.qty).slice(0,5),low=list(P).filter(([,p])=>p.stock<=3);
   const num=v=>v.toLocaleString('en-US'),customers=people.filter(([,u])=>u.email&&u.email!==ADMIN_EMAIL);
   const sales=done.reduce((t,[,o])=>t+total(o),0);
-  h+=`<div class="stats">${[['Delivered sales',`<span title="${tk(sales)}">${tkShort(sales)}</span>`],['Orders',num(all.length)],['Today\'s orders',num(all.filter(([,o])=>o.created>=day).length)],['Pending',num(pending)],['Delivered today',num(done.filter(([,o])=>o.deliveredAt>=day).length)],['Delivered',num(done.length)],['Cancelled',num(n('Cancelled'))],['Registered users',num(customers.length)],['Logged in today',num(customers.filter(([,u])=>u.lastLogin>=day).length)],['Products',num(list(P).length)]].map(([l,v])=>`<div class="stat">${l}<b>${v}</b></div>`).join('')}</div>
+  const sim=simOverview();
+  h+=`<div class="stats">${[['Delivered sales',`<span title="${tk(sales)}">${tkShort(sales)}</span>`],['Orders (demo)',num(sim.orders)],['Today\'s orders (demo)',num(sim.today)],['Pending (demo)',num(sim.pending)],['Delivered today (demo)',num(sim.deliveredToday)],['Delivered (demo)',num(sim.delivered)],['Cancelled (demo)',num(sim.cancelled)],['Registered users (demo)',num(sim.users)],['Logged in today (demo)',num(sim.loggedIn)],['Products',num(list(P).length)]].map(([l,v])=>`<div class="stat">${l}<b>${v}</b></div>`).join('')}</div>
   <div class="box"><h3>Order value, last 7 days</h3><div class="chart">${days.map(([d,v])=>`<div><span>${v?tkShort(v):''}</span><i style="height:${v/max*70}%"></i>${d}</div>`).join('')}</div></div>
   <div class="two"><div class="box"><h3>Top selling</h3>${top.map(t=>`<p>${esc(t.title)} — <b>${t.qty}</b> sold</p>`).join('')||'<p>No sales yet.</p>'}</div><div class="box"><h3>Low stock</h3>${low.map(([id,p])=>`<div class="row"><span class="grow">${esc(p.title)} — <span class="warn">${+p.stock} left</span></span><button class="alt" data-a="edit" data-id="${id}">Restock</button></div>`).join('')||'<p>All products have enough stock.</p>'}</div></div>
   <h3>Recent orders</h3>${all.slice(0,5).map(([id,o])=>orderBox(id,o,true)).join('')||'<p>No orders yet.</p>'}`}
