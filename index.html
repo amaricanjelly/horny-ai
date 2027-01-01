@@ -811,6 +811,28 @@ function paintChat(){const a=msgs(support[user?.uid]),last=a[a.length-1];let see
  $('#msgs').innerHTML=bubbles(a,'user')||'<p>Hi! How can we help you?</p>';$('#msgs').scrollTop=1e6}
 const adminSupport=()=>Object.entries(support).map(([uid,m])=>[uid,msgs(m)]).filter(x=>x[1].length).sort((a,b)=>b[1].at(-1).created-a[1].at(-1).created).map(([uid,a])=>`<div class="box"><b>${esc(users[uid]?.name||'Customer')}</b> <small>${esc(users[uid]?.email||'')}</small>${a.at(-1).from==='user'?' <span class="tag">New</span>':''}<div class="thread">${bubbles(a,'team')}</div><textarea rows="2" style="width:100%" placeholder="Write a reply"></textarea><button data-a="reply" data-id="${esc(uid)}">Send reply</button></div>`).join('')||'<p>No messages yet.</p>';
 
+/* ---------- demo: SIMULATED numbers only. Never reads or writes Firebase ---------- */
+const DEMO=(()=>{
+ const BASE={orders:46767,delivered:44797,cancelled:2355,users:81743},KEY='bc_demo_v1';
+ const dayNo=t=>Math.floor((t+6*36e5)/864e5),START=dayNo(Date.parse('2027-01-01T00:00:00+06:00')); // new cycle at midnight, Dhaka
+ // the same day always gives the same number, so a refresh or another device never changes it
+ const rand=(day,salt,min,max)=>{let x=Math.imul(day^salt,0x9E3779B1);x=Math.imul(x^x>>>15,0x85EBCA6B);x=Math.imul(x^x>>>13,0xC2B2AE35);return min+((x^x>>>16)>>>0)%(max-min+1)};
+ const ordersOn=d=>rand(d,11,200,500);
+ let mem={day:0,today:0,total:0};
+ const load=day=>{try{mem=JSON.parse(localStorage.getItem(KEY))||mem}catch{}if(mem.day!==day)mem={day,today:0,total:mem.total||0};return mem};
+ const state=(now=Date.now())=>{const day=dayNo(now),w=load(day),today=ordersOn(day);let orders=BASE.orders;for(let d=START;d<day;d++)orders+=ordersOn(d);
+  return {today,orders,pending:Math.round(today*.2),todayDelivered:w.today,delivered:BASE.delivered+w.total,cancelled:BASE.cancelled,users:BASE.users,logins:rand(day,29,1800,5000)}};
+ const deliver=(now=Date.now())=>{const w=load(dayNo(now));w.today+=7;w.total+=7;try{localStorage.setItem(KEY,JSON.stringify(w))}catch{}};
+ return {state,deliver}})();
+const demoCards={today:"Today's orders",orders:'Total orders',pending:'Pending orders',todayDelivered:"Today's deliveries",delivered:'Total deliveries',cancelled:'Cancelled orders',users:'Registered users',logins:"Today's logins"};
+const demoPanel=()=>{const v=DEMO.state();return `<div class="box"><b class="warn">SIMULATED DATA. These are sample numbers, not real orders or customers.</b><br>Press W twice quickly to add 7 sample deliveries. Your real figures are in Overview.</div><div class="stats">${Object.entries(demoCards).map(([k,l])=>`<div class="stat">${l}<b data-demo="${k}">${v[k].toLocaleString('en-US')}</b><small class="warn">SIMULATED</small></div>`).join('')}</div>`};
+const demoPaint=()=>{const v=DEMO.state();document.querySelectorAll('[data-demo]').forEach(e=>{const t=v[e.dataset.demo].toLocaleString('en-US');if(e.textContent!==t)e.textContent=t})};
+let lastW=0;addEventListener('keydown',e=>{if(e.code!=='KeyW'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.matches?.('input,textarea,select'))return;
+ if(tab!=='demo'||!isAdmin||!document.querySelector('[data-demo]'))return;
+ const now=Date.now();if(now-lastW<500){lastW=0;DEMO.deliver();demoPaint()}else lastW=now});
+setInterval(demoPaint,30000);
+addEventListener('storage',demoPaint);
+
 /* ---------- admin ---------- */
 const flags={visible:'Visible',featured:'Featured',trending:'Trending',isNew:'New arrival',best:'Best seller'};
 const checks=(o,v)=>list(o).map(([k,l])=>`<label class="ck"><input type="checkbox" name="${k}" ${v[k]?'checked':''}>${l}</label>`).join('');
@@ -827,7 +849,7 @@ const myList=()=>list(P).filter(([,p])=>p.uid===user.uid).map(([id,x])=>`<div cl
 function admin(el,editId){
  if(!isAdminUser(user)){el.innerHTML='<div class="box" style="max-width:420px;margin:80px auto;text-align:center"><h2 style="margin-top:0">🔒 Admin</h2><form id="gate"><input name="pw" type="password" placeholder="Password" autocomplete="current-password" required><button>Open admin panel</button></form><p><a href="#">← Back to shop</a></p></div>';el.querySelector('input').focus();return}
  editing=editId||null;
- const names={overview:'📊 Overview',orders:'📦 Orders',customers:'👥 Customers',support:'💬 Support',reports:'📝 Reports & reviews',products:'🏷 Products',categories:'🗂 Categories',logos:'🖼 Logo panel',payments:'💳 Payments',settings:'⚙ Settings'};
+ const names={overview:'📊 Overview',orders:'📦 Orders',customers:'👥 Customers',support:'💬 Support',reports:'📝 Reports & reviews',products:'🏷 Products',categories:'🗂 Categories',logos:'🖼 Logo panel',payments:'💳 Payments',settings:'⚙ Settings',demo:'🧪 Demo (simulated)'};
  const all=allOrders(),people=list(users).sort((a,b)=>(b[1].lastLogin||0)-(a[1].lastLogin||0));
  const pending=all.filter(([,o])=>o.status==='Pending').length;
  const del=(a,id)=>`<button class="alt" data-a="${a}" data-id="${id}">Delete</button>`;
@@ -852,6 +874,7 @@ function admin(el,editId){
  if(tab==='products'){h+=prodForm(editId)+`${find('Filter products')}${list(P).map(([id,x])=>`<div class="row box item">${pic(x.images?.[0])}<span class="grow">${esc(x.title)}<br>${tk(x.price)}, stock ${+x.stock}${x.visible?'':', hidden'}</span><button data-a="edit" data-id="${id}">Edit</button>${del('delP',id)}</div>`).join('')}`}
  if(tab==='categories'){const c=C[editId]||{visible:true};h+=`<p><button class="alt" data-a="popular">+ Add popular categories</button></p><form id="cat" class="box" data-id="${editId||''}"><h3>${editId?'Edit':'Add your own'} category</h3>${field('name','Category name',c.name)}<label>Picture (optional)${imageInput('file')}</label>${checks({visible:'Visible'},c)}<button>Save category</button></form>${list(C).map(([id,x])=>`<div class="row box"><span class="grow">${esc(x.name)}${x.visible?'':' (hidden)'}</span><button data-a="editC" data-id="${id}">Edit</button>${del('delC',id)}</div>`).join('')}`}
  if(tab==='logos')h+=logoPanel();
+ if(tab==='demo')h+=demoPanel();
  if(tab==='payments'){const v=Object.keys(pay).length?pay:{cod:true};h+=`<form id="pay" class="box">${checks(methods,v)}<label>Payment type for bKash and Nagad (all products)<select name="payType"><option value="cashout">Cash Out (agent number)</option><option value="send" ${v.payType==='send'?'selected':''}>Send Money (personal number)</option><option value="payment" ${v.payType==='payment'?'selected':''}>Payment (retail or merchant number)</option></select></label>${field('bkashNo','bKash number',v.bkashNo,'')}${field('nagadNo','Nagad number',v.nagadNo,'')}<label>bKash logo (optional)${imageInput('bkashLogoFile')}</label><label>Nagad logo (optional)${imageInput('nagadLogoFile')}</label><textarea name="note" placeholder="Payment instructions">${esc(v.note)}</textarea><button>Save payment settings</button></form>`}
  if(tab==='settings')h+=`<form id="settings" class="box">${field('name','Store name',store.name,'')}<label>Logo${imageInput('logoFile')}</label><label>Banner (upload a new one)${imageInput('bannerFile')}</label>${field('banner','Or banner file name / link',store.banner?.startsWith('db:')?'':store.banner,`placeholder="${esc(BANNER)}"`)}${field('city','Your city (for delivery zones)',store.city,'placeholder="Dhaka"')}${field('fee','Delivery charge inside city (৳)',store.fee||0,'type="number" min="0" required')}${field('feeOutside','Delivery charge outside city (৳, empty = same everywhere)',store.feeOutside,'type="number" min="0"')}${field('feeStd','Standard delivery (৳)',store.feeStd||90,'type="number" min="0"')}${field('feeFast','Fast delivery (৳)',store.feeFast||140,'type="number" min="0"')}${field('gifts','Free gift items, separated by commas',store.gifts,'')}${[['announcement','Top announcement'],['phone','Phone'],['whatsapp','WhatsApp number'],['email','Email'],['address','Address'],['facebook','Facebook link'],['instagram','Instagram link']].map(([k,l])=>field(k,l,store[k],'')).join('')}${list(info).map(([k,l])=>`<label>${l}<textarea name="${k}" rows="3">${esc(store[k])}</textarea></label>`).join('')}<button>Save settings</button></form>`;
  el.innerHTML=`<div class="adm"><aside class="side"><h3>Admin panel</h3>${list(names).map(([t,l])=>`<button class="${t===tab?'on':''}" data-a="tab" data-id="${t}">${l}${t==='orders'&&pending?' ('+pending+')':''}</button>`).join('')}<a href="#">🛍 View shop</a><button data-a="logout">↩ Log out</button></aside><section><h2 style="margin-top:0">${names[tab]}</h2>${h}</section></div>`}
@@ -1422,7 +1445,3 @@ new MutationObserver(icons).observe(document.body,{childList:true,subtree:true,c
 <style>.stats{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))!important}.stat{min-width:0}.stat b{font-size:clamp(20px,2vw,26px)!important;white-space:nowrap}html body .stat b{font-family:"Manrope",system-ui,"Segoe UI",sans-serif!important;font-weight:700!important;font-variant-numeric:lining-nums tabular-nums!important;letter-spacing:-.02em;color:#1f2328!important;margin-top:6px;line-height:1.2}html body .chart>div{font-size:14px;font-weight:600;min-width:0}html body .chart span{font-size:clamp(10px,1.3vw,15px)!important;font-weight:700;color:#1f2328;white-space:nowrap}html body .stat{container-type:inline-size;overflow:hidden}html body .stat b{font-size:clamp(14px,12cqi,26px)!important}html body .chart span{font-family:"Manrope",system-ui,sans-serif;font-variant-numeric:lining-nums tabular-nums}</style>
 </body>
 </html>
-
-
-
-
