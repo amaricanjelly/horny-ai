@@ -1,0 +1,23 @@
+name: Daily sitemap
+on:
+  schedule:
+    - cron: '0 21 * * *'   # 03:00 in Dhaka
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: python3 make_sitemap.py
+      - name: Deploy to Firebase Hosting
+        env:
+          KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$KEY" > "$RUNNER_TEMP/key.json"
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/key.json" npx -y firebase-tools deploy --only hosting --project horny-code --non-interactive
