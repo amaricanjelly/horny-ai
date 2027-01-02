@@ -2,6 +2,18 @@
   "hosting": {
     "site": "baddiescart",
     "public": ".",
-    "ignore": ["firebase.json", "**/.*", "**/.*/**", "**/node_modules/**"]
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/.*/**",
+      "**/node_modules/**",
+      "make_sitemap.py"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
   }
 }
